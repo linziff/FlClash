@@ -1,10 +1,13 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/xboard/qndxx_config_service.dart';
 import 'package:fl_clash/xboard/qndxx_login_dialog.dart';
 import 'package:fl_clash/xboard/qndxx_xboard_service.dart';
 import 'package:flutter/material.dart';
+import 'package:crypto/crypto.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:prism_ui/theme_data.dart' as prism;
@@ -115,6 +118,38 @@ class _QndxxMyViewState extends ConsumerState<QndxxMyView> {
 
   String _inviteUrl(String code) =>
       'https://toufq.com/?code=${Uri.encodeComponent(code)}';
+
+  String? get _avatarUrl {
+    final email = _text(_account['email'] ?? _account['username'], '');
+    if (email.isEmpty || !email.contains('@')) return null;
+    final digest = md5.convert(utf8.encode(email.trim().toLowerCase()));
+    return 'https://www.gravatar.com/avatar/$digest?s=240&d=identicon';
+  }
+
+  void _showInviteQr(String code) {
+    final url = _inviteUrl(code);
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('邀请二维码'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            QrImageView(data: url, size: 220, backgroundColor: Colors.white),
+            const SizedBox(height: 12),
+            SelectableText(url, textAlign: TextAlign.center),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('关闭')),
+          FilledButton.tonal(
+            onPressed: () => Clipboard.setData(ClipboardData(text: url)),
+            child: const Text('复制链接'),
+          ),
+        ],
+      ),
+    );
+  }
 
   Future<void> _login() async {
     await Navigator.of(context, rootNavigator: true).push<void>(
@@ -336,7 +371,7 @@ class _QndxxMyViewState extends ConsumerState<QndxxMyView> {
                 16,
                 8,
                 16,
-                24 + MediaQuery.paddingOf(context).bottom,
+                40 + MediaQuery.paddingOf(context).bottom + MediaQuery.viewInsetsOf(context).bottom,
               ),
               children: [
                 if (_loading) const LinearProgressIndicator(),
@@ -368,10 +403,38 @@ class _QndxxMyViewState extends ConsumerState<QndxxMyView> {
                   ),
                 ] else ...[
                   _section('账户信息', Icons.person_outline_rounded, [
-                    _value(
-                      '登录账号',
-                      _text(_account['email'] ?? _account['username']),
+                    Row(
+                      children: [
+                        CircleAvatar(
+                          radius: 30,
+                          backgroundColor: colors.primaryContainer,
+                          backgroundImage: _avatarUrl == null ? null : NetworkImage(_avatarUrl!),
+                          child: _avatarUrl == null
+                              ? Icon(Icons.person_rounded, size: 32, color: colors.onPrimaryContainer)
+                              : null,
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text('登录账号', style: TextStyle(fontSize: 12)),
+                              const SizedBox(height: 4),
+                              Text(
+                                _text(_account['email'] ?? _account['username']),
+                                maxLines: 1,
+                                softWrap: false,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                              ),
+                              const SizedBox(height: 3),
+                              Text('头像由邮箱关联的 Gravatar 提供', style: TextStyle(fontSize: 11, color: colors.onSurfaceVariant)),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
+                    const Divider(height: 24),
                     _value('当前套餐', _text(planName, '暂未订阅')),
                     _value(
                       '到期时间',
@@ -402,14 +465,22 @@ class _QndxxMyViewState extends ConsumerState<QndxxMyView> {
                         subtitle: Text(
                           '访问次数：${_text(code['pv'], '0')} · ${code['status'] == true ? '有效' : '停用'}',
                         ),
-                        trailing: IconButton(
-                          tooltip: '复制邀请链接',
-                          icon: const Icon(Icons.copy),
-                          onPressed: () => Clipboard.setData(
-                            ClipboardData(
-                              text: _inviteUrl(_text(code['code'], '')),
+                        trailing: Wrap(
+                          spacing: 2,
+                          children: [
+                            IconButton(
+                              tooltip: '查看邀请二维码',
+                              icon: const Icon(Icons.qr_code_2_rounded),
+                              onPressed: () => _showInviteQr(_text(code['code'], '')),
                             ),
-                          ),
+                            IconButton(
+                              tooltip: '复制邀请链接',
+                              icon: const Icon(Icons.copy),
+                              onPressed: () => Clipboard.setData(
+                                ClipboardData(text: _inviteUrl(_text(code['code'], ''))),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     if (_codes.isEmpty) const Text('暂无邀请码'),
@@ -431,14 +502,14 @@ class _QndxxMyViewState extends ConsumerState<QndxxMyView> {
                       label: const Text('佣金划转到网站钱包'),
                     ),
                     const SizedBox(height: 6),
-                    const Text('佣金划转后仅可用于网站消费，不可提现。'),
+                    Text('佣金划转后将计入网站钱包余额，可用于网站相关消费。', style: TextStyle(color: colors.onSurfaceVariant, fontSize: 12)),
                   ]),
                   _section('外观设置', Icons.palette_outlined, [
                     SegmentedButton<prism.ThemeMode>(
                       segments: const [
                         ButtonSegment(
                           value: prism.ThemeMode.system,
-                          label: Text('跟随系统'),
+                          label: Text('自动'),
                           icon: Icon(Icons.brightness_auto),
                         ),
                         ButtonSegment(
