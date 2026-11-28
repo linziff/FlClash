@@ -13,7 +13,7 @@ import (
 
 const (
 	delayTestConcurrency    = 50
-	defaultTestURL          = "https://www.gstatic.com/generate_204"
+	defaultTestURL          = "https://www.apple.com/library/test/success.html"
 	defaultDelayTestTimeout = 5 * time.Second
 )
 

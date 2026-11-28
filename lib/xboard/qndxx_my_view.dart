@@ -120,11 +120,28 @@ class _QndxxMyViewState extends ConsumerState<QndxxMyView> {
       'https://toufq.com/?code=${Uri.encodeComponent(code)}';
 
   String? get _avatarUrl {
+    final accountAvatar = _account['avatar_url'] ??
+        _account['avatar'] ??
+        _account['photo_url'] ??
+        _account['photo'];
+    final avatar = accountAvatar?.toString().trim() ?? '';
+    final avatarUri = Uri.tryParse(avatar);
+    if (avatarUri != null &&
+        (avatarUri.scheme == 'https' || avatarUri.scheme == 'http') &&
+        avatarUri.host.isNotEmpty) {
+      return avatarUri.toString();
+    }
     final email = _text(_account['email'] ?? _account['username'], '');
     if (email.isEmpty || !email.contains('@')) return null;
     final digest = md5.convert(utf8.encode(email.trim().toLowerCase()));
     return 'https://www.gravatar.com/avatar/$digest?s=240&d=identicon';
   }
+
+  Widget _avatarFallback(ColorScheme colors) => Icon(
+    Icons.person_rounded,
+    size: 32,
+    color: colors.onPrimaryContainer,
+  );
 
   void _showInviteQr(String code) {
     final url = _inviteUrl(code);
@@ -413,16 +430,22 @@ class _QndxxMyViewState extends ConsumerState<QndxxMyView> {
                         CircleAvatar(
                           radius: 30,
                           backgroundColor: colors.primaryContainer,
-                          backgroundImage: _avatarUrl == null
-                              ? null
-                              : NetworkImage(_avatarUrl!),
                           child: _avatarUrl == null
-                              ? Icon(
-                                  Icons.person_rounded,
-                                  size: 32,
-                                  color: colors.onPrimaryContainer,
-                                )
-                              : null,
+                              ? _avatarFallback(colors)
+                              : ClipOval(
+                                  child: Image.network(
+                                    _avatarUrl!,
+                                    width: 60,
+                                    height: 60,
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (_, __, ___) =>
+                                        _avatarFallback(colors),
+                                    loadingBuilder: (context, child, progress) =>
+                                        progress == null
+                                            ? child
+                                            : _avatarFallback(colors),
+                                  ),
+                                ),
                         ),
                         const SizedBox(width: 14),
                         Expanded(
@@ -448,7 +471,7 @@ class _QndxxMyViewState extends ConsumerState<QndxxMyView> {
                               ),
                               const SizedBox(height: 3),
                               Text(
-                                '头像由邮箱关联的 Gravatar 提供',
+                                '优先使用账户头像；未提供时按邮箱获取 Gravatar',
                                 style: TextStyle(
                                   fontSize: 11,
                                   color: colors.onSurfaceVariant,

@@ -137,7 +137,7 @@ const appliedConfigMd5Key = 'applied_config_md5';
 const repository = 'linziff/FlClash';
 const maxMobileWidth = 600;
 const maxLaptopWidth = 840;
-const defaultTestUrl = 'https://www.gstatic.com/generate_204';
+const defaultTestUrl = 'https://www.apple.com/library/test/success.html';
 
 const shareLinkSchemes = {
   'hysteria',
