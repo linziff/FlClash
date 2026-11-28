@@ -351,39 +351,17 @@ class _QndxxMyViewState extends ConsumerState<QndxxMyView> {
         ? _money(stat[4])
         : '¥0.00';
 
-    return ColoredBox(
-      color: colors.surface,
-      child: Column(
-        children: [
-          SafeArea(
-            bottom: false,
-            child: SizedBox(
-              height: 52,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Row(
-                  children: [
-                    const Expanded(
-                      child: Text(
-                        '我的',
-                        style: TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                    IconButton(
-                      tooltip: '刷新',
-                      onPressed: _loading ? null : _refresh,
-                      icon: const Icon(Icons.refresh_rounded),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          Expanded(
-            child: ListView(
+    return Scaffold(
+      title: '我的',
+      backgroundColor: colors.surface,
+      actions: [
+        IconButton(
+          tooltip: '刷新',
+          onPressed: _loading ? null : _refresh,
+          icon: const Icon(Icons.refresh_rounded),
+        ),
+      ],
+      body: ListView(
               key: const PageStorageKey<String>('qndxx-my-page-v2'),
               padding: EdgeInsets.fromLTRB(
                 16,
@@ -602,9 +580,6 @@ class _QndxxMyViewState extends ConsumerState<QndxxMyView> {
                 ],
               ],
             ),
-          ),
-        ],
-      ),
     );
   }
 }
