@@ -212,6 +212,19 @@ class _QndxxMyViewState extends ConsumerState<QndxxMyView> {
       _codes = const [];
       _commissions = const [];
     });
+
+    // Logging out must return to the same mandatory sign-in screen used on
+    // first launch, rather than leaving the user on an empty account tab.
+    final navigator = Navigator.of(context, rootNavigator: true);
+    await navigator.push<void>(
+      MaterialPageRoute<void>(
+        fullscreenDialog: false,
+        builder: (_) => const QndxxLoginDialog(mandatory: true),
+      ),
+    );
+
+    // The login route only returns after a successful authentication.
+    if (mounted) await _refresh();
   }
 
   double _availableCommission() {
