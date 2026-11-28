@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter/material.dart' show CircularProgressIndicator;
@@ -19,6 +21,41 @@ class _QndxxSupportViewState extends State<QndxxSupportView> {
   InAppWebViewController? _controller;
   bool _loading = true;
   String? _error;
+  Brightness? _lastBrightness;
+
+  Future<void> _applyWebTheme() async {
+    final controller = _controller;
+    if (controller == null) return;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final theme = dark ? 'dark' : 'light';
+    try {
+      await controller.evaluateJavascript(source: \"\"\"
+        (function() {
+          try {
+            window.$crisp = window.$crisp || [];
+            window.$crisp.push(['config', 'color:theme', ['$theme']]);
+            var style = document.getElementById('qndxx-support-theme');
+            if (!style) {
+              style = document.createElement('style');
+              style.id = 'qndxx-support-theme';
+              document.head.appendChild(style);
+            }
+            style.textContent = 'html,body { color-scheme: $theme !important; background: ${dark ? '#151922' : '#ffffff'} !important; }';
+          } catch (_) {}
+        })();
+      \"\"\");
+    } catch (_) {}
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final brightness = Theme.of(context).brightness;
+    if (_lastBrightness != brightness) {
+      _lastBrightness = brightness;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _applyWebTheme());
+    }
+  }
 
   String get _crispUrl {
     final websiteId = QndxxConfigService.instance.crispWebsiteId.trim();
@@ -44,9 +81,11 @@ class _QndxxSupportViewState extends State<QndxxSupportView> {
                 thirdPartyCookiesEnabled: true,
                 mediaPlaybackRequiresUserGesture: false,
                 supportZoom: false,
+                useHybridComposition: true,
               ),
               onWebViewCreated: (controller) {
                 _controller = controller;
+                WidgetsBinding.instance.addPostFrameCallback((_) => _applyWebTheme());
               },
               onLoadStart: (controller, url) {
                 if (!mounted) return;
@@ -58,6 +97,7 @@ class _QndxxSupportViewState extends State<QndxxSupportView> {
               onLoadStop: (controller, url) {
                 if (!mounted) return;
                 setState(() => _loading = false);
+                _applyWebTheme();
               },
               onReceivedError: (controller, request, error) {
                 if (!mounted || request.isForMainFrame != true) return;
@@ -68,7 +108,8 @@ class _QndxxSupportViewState extends State<QndxxSupportView> {
               },
             ),
           ),
-          if (_loading) const Center(child: CircularProgressIndicator()),
+          // Crisp renders its own loading indicator. A second Flutter spinner
+          // here caused the duplicate-loader effect seen during navigation.
           if (_error != null)
             ColoredBox(
               color: context.colorScheme.surface,
