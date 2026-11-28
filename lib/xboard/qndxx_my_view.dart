@@ -120,7 +120,8 @@ class _QndxxMyViewState extends ConsumerState<QndxxMyView> {
       'https://toufq.com/?code=${Uri.encodeComponent(code)}';
 
   String? get _avatarUrl {
-    final accountAvatar = _account['avatar_url'] ??
+    final accountAvatar =
+        _account['avatar_url'] ??
         _account['avatar'] ??
         _account['photo_url'] ??
         _account['photo'];
@@ -137,11 +138,8 @@ class _QndxxMyViewState extends ConsumerState<QndxxMyView> {
     return 'https://www.gravatar.com/avatar/$digest?s=240&d=identicon';
   }
 
-  Widget _avatarFallback(ColorScheme colors) => Icon(
-    Icons.person_rounded,
-    size: 32,
-    color: colors.onPrimaryContainer,
-  );
+  Widget _avatarFallback(ColorScheme colors) =>
+      Icon(Icons.person_rounded, size: 32, color: colors.onPrimaryContainer);
 
   void _showInviteQr(String code) {
     final url = _inviteUrl(code);
@@ -440,8 +438,9 @@ class _QndxxMyViewState extends ConsumerState<QndxxMyView> {
                                     fit: BoxFit.cover,
                                     errorBuilder: (_, __, ___) =>
                                         _avatarFallback(colors),
-                                    loadingBuilder: (context, child, progress) =>
-                                        progress == null
+                                    loadingBuilder:
+                                        (context, child, progress) =>
+                                            progress == null
                                             ? child
                                             : _avatarFallback(colors),
                                   ),
