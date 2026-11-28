@@ -25,7 +25,9 @@ class _QndxxSupportViewState extends State<QndxxSupportView> {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final theme = dark ? 'dark' : 'light';
     try {
-      await controller.evaluateJavascript(source: """
+      await controller.evaluateJavascript(
+        source:
+            """
         (function() {
           try {
             window.\$crisp = window.\$crisp || [];
@@ -39,7 +41,8 @@ class _QndxxSupportViewState extends State<QndxxSupportView> {
             style.textContent = 'html,body { color-scheme: $theme !important; background: ${dark ? '#151922' : '#ffffff'} !important; }';
           } catch (_) {}
         })();
-      """);
+      """,
+      );
     } catch (_) {}
   }
 
@@ -82,7 +85,9 @@ class _QndxxSupportViewState extends State<QndxxSupportView> {
               ),
               onWebViewCreated: (controller) {
                 _controller = controller;
-                WidgetsBinding.instance.addPostFrameCallback((_) => _applyWebTheme());
+                WidgetsBinding.instance.addPostFrameCallback(
+                  (_) => _applyWebTheme(),
+                );
               },
               onLoadStart: (controller, url) {
                 if (!mounted) return;

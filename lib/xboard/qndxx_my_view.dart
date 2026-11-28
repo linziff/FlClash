@@ -141,7 +141,10 @@ class _QndxxMyViewState extends ConsumerState<QndxxMyView> {
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('关闭')),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('关闭'),
+          ),
           FilledButton.tonal(
             onPressed: () => Clipboard.setData(ClipboardData(text: url)),
             child: const Text('复制链接'),
@@ -371,7 +374,9 @@ class _QndxxMyViewState extends ConsumerState<QndxxMyView> {
                 16,
                 8,
                 16,
-                40 + MediaQuery.paddingOf(context).bottom + MediaQuery.viewInsetsOf(context).bottom,
+                40 +
+                    MediaQuery.paddingOf(context).bottom +
+                    MediaQuery.viewInsetsOf(context).bottom,
               ),
               children: [
                 if (_loading) const LinearProgressIndicator(),
@@ -408,9 +413,15 @@ class _QndxxMyViewState extends ConsumerState<QndxxMyView> {
                         CircleAvatar(
                           radius: 30,
                           backgroundColor: colors.primaryContainer,
-                          backgroundImage: _avatarUrl == null ? null : NetworkImage(_avatarUrl!),
+                          backgroundImage: _avatarUrl == null
+                              ? null
+                              : NetworkImage(_avatarUrl!),
                           child: _avatarUrl == null
-                              ? Icon(Icons.person_rounded, size: 32, color: colors.onPrimaryContainer)
+                              ? Icon(
+                                  Icons.person_rounded,
+                                  size: 32,
+                                  color: colors.onPrimaryContainer,
+                                )
                               : null,
                         ),
                         const SizedBox(width: 14),
@@ -418,17 +429,31 @@ class _QndxxMyViewState extends ConsumerState<QndxxMyView> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text('登录账号', style: TextStyle(fontSize: 12)),
+                              const Text(
+                                '登录账号',
+                                style: TextStyle(fontSize: 12),
+                              ),
                               const SizedBox(height: 4),
                               Text(
-                                _text(_account['email'] ?? _account['username']),
+                                _text(
+                                  _account['email'] ?? _account['username'],
+                                ),
                                 maxLines: 1,
                                 softWrap: false,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                                style: const TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
                               const SizedBox(height: 3),
-                              Text('头像由邮箱关联的 Gravatar 提供', style: TextStyle(fontSize: 11, color: colors.onSurfaceVariant)),
+                              Text(
+                                '头像由邮箱关联的 Gravatar 提供',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: colors.onSurfaceVariant,
+                                ),
+                              ),
                             ],
                           ),
                         ),
@@ -471,13 +496,16 @@ class _QndxxMyViewState extends ConsumerState<QndxxMyView> {
                             IconButton(
                               tooltip: '查看邀请二维码',
                               icon: const Icon(Icons.qr_code_2_rounded),
-                              onPressed: () => _showInviteQr(_text(code['code'], '')),
+                              onPressed: () =>
+                                  _showInviteQr(_text(code['code'], '')),
                             ),
                             IconButton(
                               tooltip: '复制邀请链接',
                               icon: const Icon(Icons.copy),
                               onPressed: () => Clipboard.setData(
-                                ClipboardData(text: _inviteUrl(_text(code['code'], ''))),
+                                ClipboardData(
+                                  text: _inviteUrl(_text(code['code'], '')),
+                                ),
                               ),
                             ),
                           ],
@@ -502,7 +530,13 @@ class _QndxxMyViewState extends ConsumerState<QndxxMyView> {
                       label: const Text('佣金划转到网站钱包'),
                     ),
                     const SizedBox(height: 6),
-                    Text('佣金划转后将计入网站钱包余额，可用于网站相关消费。', style: TextStyle(color: colors.onSurfaceVariant, fontSize: 12)),
+                    Text(
+                      '佣金划转后将计入网站钱包余额，可用于网站相关消费。',
+                      style: TextStyle(
+                        color: colors.onSurfaceVariant,
+                        fontSize: 12,
+                      ),
+                    ),
                   ]),
                   _section('外观设置', Icons.palette_outlined, [
                     SegmentedButton<prism.ThemeMode>(
