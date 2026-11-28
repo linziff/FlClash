@@ -19,7 +19,6 @@ class QndxxSupportView extends StatefulWidget {
 
 class _QndxxSupportViewState extends State<QndxxSupportView> {
   InAppWebViewController? _controller;
-  bool _loading = true;
   String? _error;
   Brightness? _lastBrightness;
 
@@ -32,8 +31,8 @@ class _QndxxSupportViewState extends State<QndxxSupportView> {
       await controller.evaluateJavascript(source: """
         (function() {
           try {
-            window.\$crisp = window.$crisp || [];
-            window.$crisp.push(['config', 'color:theme', ['$theme']]);
+            window.\$crisp = window.\$crisp || [];
+            window.\$crisp.push(['config', 'color:theme', ['$theme']]);
             var style = document.getElementById('qndxx-support-theme');
             if (!style) {
               style = document.createElement('style');
@@ -65,6 +64,7 @@ class _QndxxSupportViewState extends State<QndxxSupportView> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      resizeToAvoidBottomInset: true,
       title: '在线客服',
       backgroundColor: context.colorScheme.surface,
       body: Stack(
@@ -90,19 +90,16 @@ class _QndxxSupportViewState extends State<QndxxSupportView> {
               onLoadStart: (controller, url) {
                 if (!mounted) return;
                 setState(() {
-                  _loading = true;
                   _error = null;
                 });
               },
               onLoadStop: (controller, url) {
                 if (!mounted) return;
-                setState(() => _loading = false);
                 _applyWebTheme();
               },
               onReceivedError: (controller, request, error) {
                 if (!mounted || request.isForMainFrame != true) return;
                 setState(() {
-                  _loading = false;
                   _error = error.description;
                 });
               },
@@ -124,7 +121,6 @@ class _QndxxSupportViewState extends State<QndxxSupportView> {
                       FilledButton(
                         onPressed: () {
                           setState(() {
-                            _loading = true;
                             _error = null;
                           });
                           _controller?.reload();
