@@ -38,7 +38,7 @@ class _QndxxSupportViewState extends State<QndxxSupportView> {
               style.id = 'qndxx-support-theme';
               document.head.appendChild(style);
             }
-            style.textContent = 'html,body { color-scheme: $theme !important; background: ${dark ? '#151922' : '#ffffff'} !important; }';
+            style.textContent = 'html,body { color-scheme: $theme !important; background-color: ${dark ? '#151922' : '#ffffff'} !important; } body { background-color: ${dark ? '#151922' : '#ffffff'} !important; }';
           } catch (_) {}
         })();
       """,
@@ -70,9 +70,14 @@ class _QndxxSupportViewState extends State<QndxxSupportView> {
       body: Stack(
         fit: StackFit.expand,
         children: [
-          ColoredBox(
-            color: context.colorScheme.surface,
-            child: InAppWebView(
+          Positioned.fill(
+            // InAppWebView does not consume BottomInsetScope like Flutter
+            // scrollables do. Reserve the existing dock area inside the web
+            // viewport so Crisp's fixed composer stays above the dock.
+            bottom: context.bottomInset,
+            child: ColoredBox(
+              color: context.colorScheme.surface,
+              child: InAppWebView(
               initialUrlRequest: URLRequest(url: WebUri(_crispUrl)),
               initialSettings: InAppWebViewSettings(
                 transparentBackground: false,
@@ -90,6 +95,7 @@ class _QndxxSupportViewState extends State<QndxxSupportView> {
                 );
               },
               onLoadStart: (controller, url) {
+                _applyWebTheme();
                 if (!mounted) return;
                 setState(() {
                   _error = null;
@@ -105,6 +111,7 @@ class _QndxxSupportViewState extends State<QndxxSupportView> {
                   _error = error.description;
                 });
               },
+              ),
             ),
           ),
           // Crisp renders its own loading indicator. A second Flutter spinner

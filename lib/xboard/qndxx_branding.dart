@@ -57,67 +57,59 @@ class _QndxxStartupSplashState extends State<QndxxStartupSplash> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colorScheme;
-    return Scaffold(
-      title: '青年大学习',
-      backgroundColor: colors.surface,
-      body: ColoredBox(
-        color: colors.surface,
-        child: SafeArea(
-          child: Center(
-            child: AnimatedOpacity(
-              opacity: _visible ? 1 : 0,
-              duration: const Duration(milliseconds: 1200),
+    return ColoredBox(
+      color: const Color(0xFFF5F7FB),
+      child: SafeArea(
+        child: Center(
+          child: AnimatedOpacity(
+            opacity: _visible ? 1 : 0,
+            duration: const Duration(milliseconds: 1200),
+            curve: Curves.easeOutCubic,
+            child: AnimatedScale(
+              scale: _visible ? 1 : 0.9,
+              duration: const Duration(milliseconds: 800),
               curve: Curves.easeOutCubic,
-              child: AnimatedScale(
-                scale: _visible ? 1 : 0.9,
-                duration: const Duration(milliseconds: 800),
-                curve: Curves.easeOutCubic,
-                child: Padding(
-                  padding: const EdgeInsets.all(28),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      // Keep the source logo's transparent edges visible.
-                      // A colored tile behind it made the splash look like
-                      // a second, mismatched app icon.
-                      const QndxxBrandLogo(size: 112),
-                      const SizedBox(height: 28),
-                      Text(
-                        '青年大学习',
-                        style: TextStyle(
-                          fontSize: 28,
-                          fontWeight: FontWeight.w800,
-                          color: colors.onSurface,
-                        ),
-                        textAlign: TextAlign.center,
+              child: Padding(
+                padding: const EdgeInsets.all(28),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const QndxxBrandLogo(size: 112),
+                    const SizedBox(height: 28),
+                    const Text(
+                      '青年大学习',
+                      style: TextStyle(
+                        fontSize: 28,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFF202938),
                       ),
-                      const SizedBox(height: 10),
-                      Text(
-                        '安全、稳定、便捷的网络连接体验',
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: colors.onSurfaceVariant,
-                        ),
-                        textAlign: TextAlign.center,
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 10),
+                    const Text(
+                      '安全、稳定、便捷的网络连接体验',
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: Color(0xFF687386),
                       ),
-                      const SizedBox(height: 30),
-                      const SizedBox(
-                        width: 26,
-                        height: 26,
-                        child: ActivityIndicator(),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 30),
+                    const SizedBox(
+                      width: 26,
+                      height: 26,
+                      child: ActivityIndicator(),
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      QndxxConfigService.instance.appWebsite,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        color: Color(0xFF687386),
                       ),
-                      const SizedBox(height: 16),
-                      Text(
-                        QndxxConfigService.instance.appWebsite,
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: colors.onSurfaceVariant,
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
-                    ],
-                  ),
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
                 ),
               ),
             ),

@@ -26,13 +26,13 @@ class QndxxBootstrapSplash extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 ClipRRect(
-                  borderRadius: BorderRadius.circular(42),
+                  borderRadius: BorderRadius.circular(26),
                   clipBehavior: Clip.antiAliasWithSaveLayer,
                   child: Image.asset(
-                    'assets/images/qndxx_bootstrap_splash.png',
+                    'assets/images/qndxx_app_icon.png',
                     width: 112,
                     height: 112,
-                    fit: BoxFit.cover,
+                    fit: BoxFit.contain,
                     filterQuality: FilterQuality.high,
                     errorBuilder: (_, _, _) => const SizedBox(
                       width: 112,

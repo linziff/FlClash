@@ -148,6 +148,29 @@ class _QndxxAccountViewState extends ConsumerState<QndxxAccountView> {
     return gb.toStringAsFixed(gb == gb.roundToDouble() ? 0 : 2) + ' GB';
   }
 
+  String _planDescription(Map<String, dynamic> plan) {
+    for (final key in const [
+      'content',
+      'description',
+      'plan_content',
+      'notice',
+      'notes',
+      'note',
+    ]) {
+      final raw = plan[key];
+      if (raw is String && raw.trim().isNotEmpty) return raw.trim();
+      if (raw is Map) {
+        for (final nestedKey in const ['content', 'description', 'text']) {
+          final nested = raw[nestedKey];
+          if (nested != null && nested.toString().trim().isNotEmpty) {
+            return nested.toString().trim();
+          }
+        }
+      }
+    }
+    return '';
+  }
+
   Widget _buildShopHero(BuildContext context) {
     final colors = context.colorScheme;
     return Padding(
@@ -332,27 +355,33 @@ class _QndxxAccountViewState extends ConsumerState<QndxxAccountView> {
                       ),
                     ],
                   ),
-                  if ((plan['content'] ??
-                              plan['description'] ??
-                              plan['plan_content'])
-                          ?.toString()
-                          .trim()
-                          .isNotEmpty ==
-                      true) ...[
+                  if (_planDescription(plan).isNotEmpty) ...[
                     const SizedBox(height: 14),
                     MarkdownBody(
-                      data:
-                          (plan['content'] ??
-                                  plan['description'] ??
-                                  plan['plan_content'])
-                              .toString(),
+                      data: _planDescription(plan),
                       styleSheet: MarkdownStyleSheet(
                         p: TextStyle(
                           height: 1.5,
                           fontSize: 13,
                           color: colors.onSurfaceVariant,
                         ),
+                        h1: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
+                          color: colors.onSurface,
+                        ),
+                        h2: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                          color: colors.onSurface,
+                        ),
+                        h3: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: colors.onSurface,
+                        ),
                         listBullet: TextStyle(color: colors.primary),
+                        blockSpacing: 8,
                       ),
                     ),
                   ],
@@ -631,13 +660,11 @@ class _QndxxAccountViewState extends ConsumerState<QndxxAccountView> {
         ],
       ],
     );
-    return DefaultTextStyle.merge(
-      style: TextStyle(fontFamily: Platform.isWindows ? 'Segoe UI' : null),
-      child: Scaffold(
-        title: '商店',
-        backgroundColor: context.colorScheme.surface,
-        body: pageBody,
-      ),
+    // Use the same inherited app typography as the dashboard and account tab.
+    return Scaffold(
+      title: '商店',
+      backgroundColor: context.colorScheme.surface,
+      body: pageBody,
     );
   }
 }

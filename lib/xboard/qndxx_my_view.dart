@@ -143,9 +143,12 @@ class _QndxxMyViewState extends ConsumerState<QndxxMyView> {
       Icon(Icons.person_rounded, size: 32, color: colors.onPrimaryContainer);
 
   void _showInviteQr(String code) {
-    final url = _inviteUrl(code);
+    final normalizedCode = code.trim();
+    if (normalizedCode.isEmpty) return;
+    final url = _inviteUrl(normalizedCode);
     showDialog<void>(
       context: context,
+      useRootNavigator: true,
       builder: (dialogContext) => AlertDialog(
         title: const Text('邀请二维码'),
         content: Column(
@@ -366,9 +369,9 @@ class _QndxxMyViewState extends ConsumerState<QndxxMyView> {
         key: const PageStorageKey<String>('qndxx-my-page-v2'),
         padding: EdgeInsets.fromLTRB(
           16,
-          8,
+          72,
           16,
-          40 +
+          96 +
               MediaQuery.paddingOf(context).bottom +
               MediaQuery.viewInsetsOf(context).bottom,
         ),
@@ -439,14 +442,6 @@ class _QndxxMyViewState extends ConsumerState<QndxxMyView> {
                           style: const TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        const SizedBox(height: 3),
-                        Text(
-                          '优先使用账户头像；未提供时按邮箱获取 Gravatar',
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: colors.onSurfaceVariant,
                           ),
                         ),
                       ],
