@@ -29,10 +29,10 @@ class _QndxxSupportViewState extends State<QndxxSupportView> {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final theme = dark ? 'dark' : 'light';
     try {
-      await controller.evaluateJavascript(source: \"\"\"
+      await controller.evaluateJavascript(source: """
         (function() {
           try {
-            window.$crisp = window.$crisp || [];
+            window.\$crisp = window.$crisp || [];
             window.$crisp.push(['config', 'color:theme', ['$theme']]);
             var style = document.getElementById('qndxx-support-theme');
             if (!style) {
@@ -43,7 +43,7 @@ class _QndxxSupportViewState extends State<QndxxSupportView> {
             style.textContent = 'html,body { color-scheme: $theme !important; background: ${dark ? '#151922' : '#ffffff'} !important; }';
           } catch (_) {}
         })();
-      \"\"\");
+      """);
     } catch (_) {}
   }
 
