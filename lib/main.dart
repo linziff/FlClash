@@ -74,9 +74,9 @@ class _QndxxBootstrapGateState extends State<_QndxxBootstrapGate> {
       HttpOverrides.global = FlClashHttpOverrides(container);
       request.attach(container.read);
 
-      // Keep the animation visible long enough to be perceived even on fast
-      // machines; slow initialization naturally extends the splash.
-      const minimumSplashDuration = Duration(milliseconds: 4500);
+      // Let the branded entrance animation finish, but do not hold the
+      // startup screen for several extra seconds on fast desktop machines.
+      const minimumSplashDuration = Duration(milliseconds: 1100);
       final elapsed = DateTime.now().difference(_startedAt);
       if (elapsed < minimumSplashDuration) {
         await Future<void>.delayed(minimumSplashDuration - elapsed);

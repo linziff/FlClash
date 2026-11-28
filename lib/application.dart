@@ -65,6 +65,7 @@ class Application extends ConsumerStatefulWidget {
 class ApplicationState extends ConsumerState<Application> {
   Timer? _autoUpdateProfilesTaskTimer;
   bool _preHasVpn = false;
+  bool _showStartupCover = true;
   // Windows can only watch SIGINT and SIGHUP.
   final _terminateSignals = system.isDesktop && !system.isWindows
       ? ProcessSignal.sigterm.watch()
@@ -80,20 +81,9 @@ class ApplicationState extends ConsumerState<Application> {
         exit(0);
       }
 
-      // Keep the branded splash visible for the entire initialization flow.
-      // A core startup exception must not prevent the XBoard login page from
-      // being shown; the user can still sign in and inspect account status.
-      final navigator = Navigator.of(navigatorContext);
-      final splashStartedAt = DateTime.now();
-      final splashRoute = navigator.push<void>(
-        PageRouteBuilder<void>(
-          opaque: true,
-          pageBuilder: (_, _, _) => const QndxxStartupSplash(),
-          transitionsBuilder: (_, animation, _, child) =>
-              FadeTransition(opacity: animation, child: child),
-        ),
-      );
-
+      // Cover the dashboard from its first frame until core attachment and
+      // the XBoard session decision are complete. A route pushed post-frame
+      // exposes the dashboard briefly before the splash can appear.
       try {
         await bootstrap.attach();
       } catch (error, stack) {
@@ -119,18 +109,7 @@ class ApplicationState extends ConsumerState<Application> {
           level: BannerLevel.warning,
         );
       } finally {
-        // The bootstrap gate already showed the animated first-launch splash
-        // for 4.5 seconds before Application was mounted. This second cover
-        // only bridges core/login attachment and must not add another long wait.
-        final splashElapsed = DateTime.now().difference(splashStartedAt);
-        const minimumSplashDuration = Duration(milliseconds: 1200);
-        if (splashElapsed < minimumSplashDuration) {
-          await Future<void>.delayed(minimumSplashDuration - splashElapsed);
-        }
-        if (mounted && navigator.canPop()) {
-          navigator.pop();
-        }
-        await splashRoute;
+        _dismissStartupCover();
       }
 
       if (!mounted) return;
@@ -140,6 +119,11 @@ class ApplicationState extends ConsumerState<Application> {
         unawaited(app?.initShortcuts());
       }
     });
+  }
+
+  void _dismissStartupCover() {
+    if (!mounted || !_showStartupCover) return;
+    setState(() => _showStartupCover = false);
   }
 
   Future<void> _ensureQndxxLogin() async {
@@ -172,6 +156,9 @@ class ApplicationState extends ConsumerState<Application> {
         globalState.navigatorKey.currentContext == null) {
       return;
     }
+    // Reveal the login form in the same frame that its route is pushed;
+    // never expose the dashboard between startup and mandatory sign-in.
+    _dismissStartupCover();
     await Navigator.of(globalState.navigatorKey.currentContext!).push<void>(
       MaterialPageRoute<void>(
         fullscreenDialog: false,
@@ -264,7 +251,14 @@ class ApplicationState extends ConsumerState<Application> {
               isDesktop: system.isDesktop,
               onConnectivityChanged: _handleConnectivityChanged,
               terminateSignals: _terminateSignals,
-              child: child!,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  child!,
+                  if (_showStartupCover)
+                    const Positioned.fill(child: QndxxStartupSplash()),
+                ],
+              ),
             );
           },
           title: appName,
