@@ -105,9 +105,9 @@ def save_png(path: Path, status: int, size: int):
 def main():
     (ROOT / "assets/images/qndxx_app_icon.png").parent.mkdir(parents=True, exist_ok=True)
     make_app_icon().save(ROOT / "assets/images/qndxx_app_icon.png", format="PNG", optimize=True)
-    # Dedicated Android Flutter first-frame artwork. Keep it separate from
-    # shared desktop/login artwork so splash-only rounding cannot alter them.
-    make_rounded_icon(1024, radius_ratio=0.42).save(
+    # Keep both startup screens visually identical to the processed desktop
+    # app icon. Android must not introduce a second, more-rounded logo variant.
+    make_app_icon().save(
         ROOT / "assets/images/qndxx_bootstrap_splash.png",
         format="PNG",
         optimize=True,
@@ -123,7 +123,7 @@ def main():
     # adaptive icon or apply a second platform-specific mask.
     android_splash = ROOT / "android/app/src/main/res/drawable-nodpi/qndxx_splash.png"
     android_splash.parent.mkdir(parents=True, exist_ok=True)
-    make_rounded_icon(1024, radius_ratio=0.42).save(
+    make_app_icon().save(
         android_splash,
         format="PNG",
         optimize=True,
