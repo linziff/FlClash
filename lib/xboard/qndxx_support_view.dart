@@ -31,7 +31,7 @@ class _QndxxSupportViewState extends State<QndxxSupportView> {
         (function() {
           try {
             window.\$crisp = window.\$crisp || [];
-            window.\$crisp.push(['config', 'color:theme', ['$theme']]);
+            window.\$crisp.push(['config', 'color:mode', ['$theme']]);
             var style = document.getElementById('qndxx-support-theme');
             if (!style) {
               style = document.createElement('style');
