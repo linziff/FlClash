@@ -5,6 +5,7 @@ import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/xboard/qndxx_config_service.dart';
 import 'package:fl_clash/xboard/qndxx_login_dialog.dart';
 import 'package:fl_clash/xboard/qndxx_xboard_service.dart';
+import 'package:fl_clash/ui/scaffold/scaffold.dart' as qndxx_ui;
 import 'package:flutter/material.dart';
 import 'package:crypto/crypto.dart';
 import 'package:qr_flutter/qr_flutter.dart';
@@ -351,7 +352,7 @@ class _QndxxMyViewState extends ConsumerState<QndxxMyView> {
         ? _money(stat[4])
         : '¥0.00';
 
-    return Scaffold(
+    return qndxx_ui.Scaffold(
       title: '我的',
       backgroundColor: colors.surface,
       actions: [
