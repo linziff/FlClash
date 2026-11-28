@@ -78,39 +78,39 @@ class _QndxxSupportViewState extends State<QndxxSupportView> {
             child: ColoredBox(
               color: context.colorScheme.surface,
               child: InAppWebView(
-              initialUrlRequest: URLRequest(url: WebUri(_crispUrl)),
-              initialSettings: InAppWebViewSettings(
-                transparentBackground: false,
-                javaScriptEnabled: true,
-                domStorageEnabled: true,
-                thirdPartyCookiesEnabled: true,
-                mediaPlaybackRequiresUserGesture: false,
-                supportZoom: false,
-                useHybridComposition: true,
-              ),
-              onWebViewCreated: (controller) {
-                _controller = controller;
-                WidgetsBinding.instance.addPostFrameCallback(
-                  (_) => _applyWebTheme(),
-                );
-              },
-              onLoadStart: (controller, url) {
-                _applyWebTheme();
-                if (!mounted) return;
-                setState(() {
-                  _error = null;
-                });
-              },
-              onLoadStop: (controller, url) {
-                if (!mounted) return;
-                _applyWebTheme();
-              },
-              onReceivedError: (controller, request, error) {
-                if (!mounted || request.isForMainFrame != true) return;
-                setState(() {
-                  _error = error.description;
-                });
-              },
+                initialUrlRequest: URLRequest(url: WebUri(_crispUrl)),
+                initialSettings: InAppWebViewSettings(
+                  transparentBackground: false,
+                  javaScriptEnabled: true,
+                  domStorageEnabled: true,
+                  thirdPartyCookiesEnabled: true,
+                  mediaPlaybackRequiresUserGesture: false,
+                  supportZoom: false,
+                  useHybridComposition: true,
+                ),
+                onWebViewCreated: (controller) {
+                  _controller = controller;
+                  WidgetsBinding.instance.addPostFrameCallback(
+                    (_) => _applyWebTheme(),
+                  );
+                },
+                onLoadStart: (controller, url) {
+                  _applyWebTheme();
+                  if (!mounted) return;
+                  setState(() {
+                    _error = null;
+                  });
+                },
+                onLoadStop: (controller, url) {
+                  if (!mounted) return;
+                  _applyWebTheme();
+                },
+                onReceivedError: (controller, request, error) {
+                  if (!mounted || request.isForMainFrame != true) return;
+                  setState(() {
+                    _error = error.description;
+                  });
+                },
               ),
             ),
           ),

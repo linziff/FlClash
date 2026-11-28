@@ -88,10 +88,7 @@ class _QndxxStartupSplashState extends State<QndxxStartupSplash> {
                     const SizedBox(height: 10),
                     const Text(
                       '安全、稳定、便捷的网络连接体验',
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: Color(0xFF687386),
-                      ),
+                      style: TextStyle(fontSize: 14, color: Color(0xFF687386)),
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 30),
