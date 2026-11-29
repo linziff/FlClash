@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/xboard/qndxx_config_service.dart';
 import 'package:fl_clash/xboard/qndxx_login_dialog.dart';
@@ -448,7 +449,7 @@ class _QndxxMyViewState extends ConsumerState<QndxxMyView> {
           key: const PageStorageKey<String>('qndxx-my-page-v2'),
           padding: EdgeInsets.fromLTRB(
             16,
-            88,
+            context.contentTopPadding,
             16,
             96 +
                 MediaQuery.paddingOf(context).bottom +
