@@ -259,7 +259,9 @@ class _QndxxMyViewState extends ConsumerState<QndxxMyView> {
       await _service.logout().timeout(const Duration(seconds: 8));
 
       if (boundProfileId != null &&
-          ref.read(profilesProvider).any((profile) => profile.id == boundProfileId)) {
+          ref
+              .read(profilesProvider)
+              .any((profile) => profile.id == boundProfileId)) {
         try {
           await ref
               .read(profilesActionProvider.notifier)
