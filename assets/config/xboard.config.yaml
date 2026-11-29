@@ -4,9 +4,13 @@ xboard:
   provider: QNDXX
   remote_config:
     sources:
-      - name: qndxx-primary
-        url: https://img.toufq.com/speed/blob/main/url/config.json
+      - name: qndxx-workers-primary
+        url: https://workers.qndxx.uk/config
         priority: 100
+        timeout_seconds: 15
+      - name: qndxx-img-fallback
+        url: https://img.toufq.com/speed/blob/main/url/config.json
+        priority: 90
         timeout_seconds: 15
     max_retries: 3
     timeout_seconds: 15
