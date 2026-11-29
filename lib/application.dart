@@ -110,7 +110,7 @@ class ApplicationState extends ConsumerState<Application> {
           level: BannerLevel.warning,
         );
       } finally {
-        _dismissStartupCover();
+        await _dismissStartupCover();
       }
 
       if (!mounted) return;
