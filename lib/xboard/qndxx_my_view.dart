@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/xboard/qndxx_config_service.dart';
 import 'package:fl_clash/xboard/qndxx_login_dialog.dart';
@@ -184,9 +185,7 @@ class _QndxxMyViewState extends ConsumerState<QndxxMyView> {
               if (!dialogContext.mounted) return;
               Navigator.pop(dialogContext);
               if (mounted) {
-                ScaffoldMessenger.of(
-                  context,
-                ).showSnackBar(const SnackBar(content: Text('邀请链接已复制')));
+                dialogs.showBanner('邀请链接已复制', level: BannerLevel.success);
               }
             },
             child: const Text('复制链接'),
@@ -201,11 +200,12 @@ class _QndxxMyViewState extends ConsumerState<QndxxMyView> {
       final url = _inviteUrl(code);
       await Clipboard.setData(ClipboardData(text: url));
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('邀请链接已复制')));
+      dialogs.showBanner('邀请链接已复制', level: BannerLevel.success);
     } catch (error) {
-      if (mounted) setState(() => _error = '复制邀请链接失败：$error');
+      if (mounted) {
+        setState(() => _error = '复制邀请链接失败：$error');
+        dialogs.showBanner('复制邀请链接失败，请检查邀请码和面板登录地址', level: BannerLevel.warning);
+      }
     }
   }
 
@@ -222,23 +222,30 @@ class _QndxxMyViewState extends ConsumerState<QndxxMyView> {
   Future<void> _logout() async {
     final ok = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      useRootNavigator: true,
+      barrierDismissible: false,
+      builder: (dialogContext) => AlertDialog(
         title: const Text('退出登录'),
         content: const Text('退出后会清除本设备保存的登录凭据，不会删除本地订阅配置。'),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context, false),
+            onPressed: () => Navigator.pop(dialogContext, false),
             child: const Text('取消'),
           ),
           FilledButton(
-            onPressed: () => Navigator.pop(context, true),
+            onPressed: () => Navigator.pop(dialogContext, true),
             child: const Text('退出'),
           ),
         ],
       ),
     );
     if (ok != true) return;
-    await _service.logout();
+    try {
+      await _service.logout().timeout(const Duration(seconds: 8));
+    } catch (error) {
+      if (mounted) dialogs.showBanner('本地退出登录失败：$error', level: BannerLevel.warning);
+      return;
+    }
     if (!mounted) return;
     setState(() {
       _signedIn = false;

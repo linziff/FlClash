@@ -63,13 +63,36 @@ class _QndxxSupportViewState extends State<QndxxSupportView> {
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      top: true,
-      bottom: false,
-      child: Scaffold(
+    final topInset = MediaQuery.paddingOf(context).top;
+    return ColoredBox(
+      color: const Color(0xFFFFFFFF),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          if (topInset > 0)
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              height: topInset,
+              child: DecoratedBox(
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [Color(0xFF111820), Color(0xFF263443)],
+                  ),
+                ),
+                child: CustomPaint(painter: _CrispHeaderPatternPainter()),
+              ),
+            ),
+          SafeArea(
+            top: true,
+            bottom: false,
+            child: Scaffold(
         resizeToAvoidBottomInset: true,
         title: '在线客服',
-        backgroundColor: context.colorScheme.surface,
+        backgroundColor: const Color(0xFFFFFFFF),
         body: Stack(
           fit: StackFit.expand,
           children: [
@@ -146,7 +169,23 @@ class _QndxxSupportViewState extends State<QndxxSupportView> {
               ),
           ],
         ),
+            ),
+          ),
+        ],
       ),
     );
   }
+}
+
+class _CrispHeaderPatternPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()..color = const Color(0x18FFFFFF)..strokeWidth = 1;
+    for (var x = -size.height; x < size.width + size.height; x += 18) {
+      canvas.drawLine(Offset(x, 0), Offset(x + size.height, size.height), paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
