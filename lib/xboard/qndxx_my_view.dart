@@ -224,27 +224,13 @@ class _QndxxMyViewState extends ConsumerState<QndxxMyView> {
 
   Future<void> _logout() async {
     if (_loggingOut) return;
-    final navigator = Navigator.of(context, rootNavigator: true);
-    final ok = await showDialog<bool>(
-      context: context,
-      useRootNavigator: true,
-      barrierDismissible: false,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('退出登录'),
-        content: const Text(
-          '确定退出吗？退出后将清除本设备保存的登录信息，并删除当前 QNDXX 节点订阅；再次使用需要重新登录并导入订阅。',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('取消'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('确定退出'),
-          ),
-        ],
+    final ok = await dialogs.showMessage(
+      title: '退出登录',
+      message: const TextSpan(
+        text: '确定退出吗？退出后将清除本设备保存的登录信息，并删除当前 QNDXX 节点订阅；再次使用需要重新登录并导入订阅。',
       ),
+      confirmText: '确定退出',
+      destructive: true,
     );
     if (ok != true || !mounted) return;
     setState(() => _loggingOut = true);
@@ -283,7 +269,7 @@ class _QndxxMyViewState extends ConsumerState<QndxxMyView> {
       });
 
       // Always present the first-launch mandatory sign-in screen after logout.
-      await navigator.push<void>(
+      await Navigator.of(context, rootNavigator: true).push<void>(
         MaterialPageRoute<void>(
           fullscreenDialog: false,
           builder: (_) => const QndxxLoginDialog(mandatory: true),
@@ -381,7 +367,8 @@ class _QndxxMyViewState extends ConsumerState<QndxxMyView> {
                 const SizedBox(width: 9),
                 Text(
                   title,
-                  style: const TextStyle(
+                  style: TextStyle(
+                    color: colors.onSurface,
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
                   ),
@@ -411,7 +398,10 @@ class _QndxxMyViewState extends ConsumerState<QndxxMyView> {
           child: Text(
             value,
             textAlign: TextAlign.end,
-            style: const TextStyle(fontWeight: FontWeight.w600),
+            style: TextStyle(
+              color: _activeColors.onSurface,
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ),
       ],
@@ -440,22 +430,13 @@ class _QndxxMyViewState extends ConsumerState<QndxxMyView> {
     return qndxx_ui.Scaffold(
       title: '我的',
       backgroundColor: colors.surface,
-      actions: [
-        IconButton(
-          tooltip: '刷新',
-          onPressed: _loading ? null : _refresh,
-          icon: const Icon(Icons.refresh_rounded),
-        ),
-      ],
       body: ListView(
         key: const PageStorageKey<String>('qndxx-my-page-v2'),
         padding: EdgeInsets.fromLTRB(
           16,
-          12,
+          context.contentTopPadding,
           16,
-          96 +
-              MediaQuery.paddingOf(context).bottom +
-              MediaQuery.viewInsetsOf(context).bottom,
+          24 + context.bottomInset + MediaQuery.viewInsetsOf(context).bottom,
         ),
         children: [
           if (_loading) const LinearProgressIndicator(),
@@ -643,21 +624,24 @@ class _QndxxMyViewState extends ConsumerState<QndxxMyView> {
             ]),
             _section('外观设置', Icons.palette_outlined, [
               SegmentedButton<prism.ThemeMode>(
-                segments: const [
+                style: ButtonStyle(
+                  foregroundColor: WidgetStatePropertyAll(colors.onSurface),
+                ),
+                segments: [
                   ButtonSegment(
                     value: prism.ThemeMode.system,
-                    label: Text('自动'),
-                    icon: Icon(Icons.brightness_auto),
+                    label: Text('自动', style: TextStyle(color: colors.onSurface)),
+                    icon: Icon(Icons.brightness_auto, color: colors.onSurfaceVariant),
                   ),
                   ButtonSegment(
                     value: prism.ThemeMode.light,
-                    label: Text('浅色'),
-                    icon: Icon(Icons.light_mode),
+                    label: Text('浅色', style: TextStyle(color: colors.onSurface)),
+                    icon: Icon(Icons.light_mode, color: colors.onSurfaceVariant),
                   ),
                   ButtonSegment(
                     value: prism.ThemeMode.dark,
-                    label: Text('深色'),
-                    icon: Icon(Icons.dark_mode),
+                    label: Text('深色', style: TextStyle(color: colors.onSurface)),
+                    icon: Icon(Icons.dark_mode, color: colors.onSurfaceVariant),
                   ),
                 ],
                 selected: {themeMode},
@@ -675,7 +659,7 @@ class _QndxxMyViewState extends ConsumerState<QndxxMyView> {
               ),
               const SizedBox(height: 8),
               FilledButton.icon(
-                onPressed: _loggingOut ? null : _logout,
+                onPressed: _loggingOut ? null : () => unawaited(_logout()),
                 icon: _loggingOut
                     ? const SizedBox(
                         width: 18,
