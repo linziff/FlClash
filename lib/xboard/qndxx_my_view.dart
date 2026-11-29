@@ -204,7 +204,10 @@ class _QndxxMyViewState extends ConsumerState<QndxxMyView> {
     } catch (error) {
       if (mounted) {
         setState(() => _error = '复制邀请链接失败：$error');
-        dialogs.showBanner('复制邀请链接失败，请检查邀请码和面板登录地址', level: BannerLevel.warning);
+        dialogs.showBanner(
+          '复制邀请链接失败，请检查邀请码和面板登录地址',
+          level: BannerLevel.warning,
+        );
       }
     }
   }
@@ -243,7 +246,8 @@ class _QndxxMyViewState extends ConsumerState<QndxxMyView> {
     try {
       await _service.logout().timeout(const Duration(seconds: 8));
     } catch (error) {
-      if (mounted) dialogs.showBanner('本地退出登录失败：$error', level: BannerLevel.warning);
+      if (mounted)
+        dialogs.showBanner('本地退出登录失败：$error', level: BannerLevel.warning);
       return;
     }
     if (!mounted) return;

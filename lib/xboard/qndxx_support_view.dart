@@ -90,85 +90,86 @@ class _QndxxSupportViewState extends State<QndxxSupportView> {
             top: true,
             bottom: false,
             child: Scaffold(
-        resizeToAvoidBottomInset: true,
-        title: '在线客服',
-        backgroundColor: const Color(0xFFFFFFFF),
-        body: Stack(
-          fit: StackFit.expand,
-          children: [
-            Positioned.fill(
-              // InAppWebView does not consume BottomInsetScope like Flutter
-              // scrollables do. Reserve the existing dock area inside the web
-              // viewport so Crisp's fixed composer stays above the dock.
-              bottom: context.bottomInset,
-              child: ColoredBox(
-                color: context.colorScheme.surface,
-                child: InAppWebView(
-                  initialUrlRequest: URLRequest(url: WebUri(_crispUrl)),
-                  initialSettings: InAppWebViewSettings(
-                    transparentBackground: false,
-                    javaScriptEnabled: true,
-                    domStorageEnabled: true,
-                    thirdPartyCookiesEnabled: true,
-                    mediaPlaybackRequiresUserGesture: false,
-                    supportZoom: false,
-                    useHybridComposition: true,
-                  ),
-                  onWebViewCreated: (controller) {
-                    _controller = controller;
-                    WidgetsBinding.instance.addPostFrameCallback(
-                      (_) => _applyWebTheme(),
-                    );
-                  },
-                  onLoadStart: (controller, url) {
-                    _applyWebTheme();
-                    if (!mounted) return;
-                    setState(() {
-                      _error = null;
-                    });
-                  },
-                  onLoadStop: (controller, url) {
-                    if (!mounted) return;
-                    _applyWebTheme();
-                  },
-                  onReceivedError: (controller, request, error) {
-                    if (!mounted || request.isForMainFrame != true) return;
-                    setState(() {
-                      _error = error.description;
-                    });
-                  },
-                ),
-              ),
-            ),
-            // Crisp renders its own loading indicator. A second Flutter spinner
-            // here caused the duplicate-loader effect seen during navigation.
-            if (_error != null)
-              ColoredBox(
-                color: context.colorScheme.surface,
-                child: Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(_error!, textAlign: TextAlign.center),
-                        const SizedBox(height: 16),
-                        FilledButton(
-                          onPressed: () {
-                            setState(() {
-                              _error = null;
-                            });
-                            _controller?.reload();
-                          },
-                          child: const Text('重新加载客服'),
+              resizeToAvoidBottomInset: true,
+              title: '在线客服',
+              backgroundColor: const Color(0xFFFFFFFF),
+              body: Stack(
+                fit: StackFit.expand,
+                children: [
+                  Positioned.fill(
+                    // InAppWebView does not consume BottomInsetScope like Flutter
+                    // scrollables do. Reserve the existing dock area inside the web
+                    // viewport so Crisp's fixed composer stays above the dock.
+                    bottom: context.bottomInset,
+                    child: ColoredBox(
+                      color: context.colorScheme.surface,
+                      child: InAppWebView(
+                        initialUrlRequest: URLRequest(url: WebUri(_crispUrl)),
+                        initialSettings: InAppWebViewSettings(
+                          transparentBackground: false,
+                          javaScriptEnabled: true,
+                          domStorageEnabled: true,
+                          thirdPartyCookiesEnabled: true,
+                          mediaPlaybackRequiresUserGesture: false,
+                          supportZoom: false,
+                          useHybridComposition: true,
                         ),
-                      ],
+                        onWebViewCreated: (controller) {
+                          _controller = controller;
+                          WidgetsBinding.instance.addPostFrameCallback(
+                            (_) => _applyWebTheme(),
+                          );
+                        },
+                        onLoadStart: (controller, url) {
+                          _applyWebTheme();
+                          if (!mounted) return;
+                          setState(() {
+                            _error = null;
+                          });
+                        },
+                        onLoadStop: (controller, url) {
+                          if (!mounted) return;
+                          _applyWebTheme();
+                        },
+                        onReceivedError: (controller, request, error) {
+                          if (!mounted || request.isForMainFrame != true)
+                            return;
+                          setState(() {
+                            _error = error.description;
+                          });
+                        },
+                      ),
                     ),
                   ),
-                ),
+                  // Crisp renders its own loading indicator. A second Flutter spinner
+                  // here caused the duplicate-loader effect seen during navigation.
+                  if (_error != null)
+                    ColoredBox(
+                      color: context.colorScheme.surface,
+                      child: Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(24),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(_error!, textAlign: TextAlign.center),
+                              const SizedBox(height: 16),
+                              FilledButton(
+                                onPressed: () {
+                                  setState(() {
+                                    _error = null;
+                                  });
+                                  _controller?.reload();
+                                },
+                                child: const Text('重新加载客服'),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
               ),
-          ],
-        ),
             ),
           ),
         ],
@@ -180,9 +181,15 @@ class _QndxxSupportViewState extends State<QndxxSupportView> {
 class _CrispHeaderPatternPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
-    final paint = Paint()..color = const Color(0x18FFFFFF)..strokeWidth = 1;
+    final paint = Paint()
+      ..color = const Color(0x18FFFFFF)
+      ..strokeWidth = 1;
     for (var x = -size.height; x < size.width + size.height; x += 18) {
-      canvas.drawLine(Offset(x, 0), Offset(x + size.height, size.height), paint);
+      canvas.drawLine(
+        Offset(x, 0),
+        Offset(x + size.height, size.height),
+        paint,
+      );
     }
   }
 
