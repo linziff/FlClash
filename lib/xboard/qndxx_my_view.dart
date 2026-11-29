@@ -176,9 +176,22 @@ class _QndxxMyViewState extends ConsumerState<QndxxMyView> {
   Widget _avatarFallback(prism.ColorScheme colors) =>
       Icon(Icons.person_rounded, size: 32, color: colors.onPrimaryContainer);
 
-  String get _latestInviteCode => _codes.isEmpty
-      ? ''
-      : _text(_codes.first['code'], '');
+  String get _latestInviteCode {
+    if (_codes.isEmpty) return '';
+    final latest = _codes.reduce((current, candidate) {
+      int order(Map<String, dynamic> value) {
+        final createdAt = value['created_at']?.toString() ?? '';
+        final numericTime = int.tryParse(createdAt);
+        if (numericTime != null) return numericTime;
+        final parsedTime = DateTime.tryParse(createdAt);
+        return parsedTime?.millisecondsSinceEpoch ??
+            (int.tryParse(value['id']?.toString() ?? '') ?? 0);
+      }
+
+      return order(candidate) > order(current) ? candidate : current;
+    });
+    return _text(latest['code'], '');
+  }
 
   Future<void> _copyInviteUrl(String code) async {
     try {
