@@ -682,15 +682,12 @@ class QndxxXboardService {
       final directPath = item['path']?.toString().trim() ?? '';
       if (directPath.isNotEmpty) {
         endpointEntries.add(
-          MapEntry(
-            item['name']?.toString() ?? 'default',
-            <String, dynamic>{
-              'path': directPath,
-              'method': item['method'] ?? 'GET',
-              'requiresToken': item['requiresToken'] != false,
-              'isEncrypt': item['isEncrypt'] ?? directPath.contains('encrypt'),
-            },
-          ),
+          MapEntry(item['name']?.toString() ?? 'default', <String, dynamic>{
+            'path': directPath,
+            'method': item['method'] ?? 'GET',
+            'requiresToken': item['requiresToken'] != false,
+            'isEncrypt': item['isEncrypt'] ?? directPath.contains('encrypt'),
+          }),
         );
       }
       final endpoints = _map(item['endpoints']);
