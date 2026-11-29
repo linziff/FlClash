@@ -26,7 +26,12 @@ class _QndxxBootstrapSplashState extends State<QndxxBootstrapSplash> {
     try {
       final config = await preferences.getConfig();
       if (!mounted || config == null) return;
-      setState(() => _themeMode = config.themeProps.themeMode);
+      setState(() {
+        _themeMode = ThemeMode.values.firstWhere(
+          (mode) => mode.name == config.themeProps.themeMode.name,
+          orElse: () => ThemeMode.system,
+        );
+      });
     } catch (_) {
       // The splash remains system-themed when saved settings are unavailable.
     }
