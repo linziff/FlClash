@@ -290,8 +290,24 @@ class QndxxConfigService {
     try {
       // Probe XBoard's public API instead of the website homepage.
       // A domain that serves HTML but has no working API must not win login routing.
+      final baseUrl = url.replaceFirst(RegExp(r'/+$'), '');
       final response = await _dio.get<Object?>(
-        '${url.replaceFirst(RegExp(r'/+
+        '$baseUrl/api/v1/guest/comm/config',
+        options: Options(
+          responseType: ResponseType.plain,
+          followRedirects: true,
+          headers: {'User-Agent': domainRacingUserAgent},
+          validateStatus: (status) =>
+              status != null && status >= 200 && status < 400,
+          receiveTimeout: const Duration(seconds: 6),
+          sendTimeout: const Duration(seconds: 5),
+        ),
+      );
+      if (response.statusCode == null ||
+          response.statusCode! < 200 ||
+          response.statusCode! >= 400) {
+        return null;
+      }
       stopwatch.stop();
       return (url: url, latency: stopwatch.elapsed);
     } catch (_) {
