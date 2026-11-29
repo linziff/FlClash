@@ -671,16 +671,8 @@ class _QndxxAccountViewState extends ConsumerState<QndxxAccountView> {
             'Noto Sans CJK SC',
           ]
         : Platform.isMacOS
-        ? const [
-            'PingFang SC',
-            'Hiragino Sans GB',
-            'Noto Sans CJK SC',
-          ]
-        : const [
-            'Noto Sans CJK SC',
-            'Noto Sans SC',
-            'WenQuanYi Micro Hei',
-          ];
+        ? const ['PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC']
+        : const ['Noto Sans CJK SC', 'Noto Sans SC', 'WenQuanYi Micro Hei'];
 
     return Scaffold(
       title: '商店',
