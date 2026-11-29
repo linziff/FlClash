@@ -62,8 +62,18 @@ class _QndxxMyViewState extends ConsumerState<QndxxMyView> {
         _service.getInviteInfo().timeout(const Duration(seconds: 12)),
         _service.getCommissionDetails().timeout(const Duration(seconds: 12)),
       ]);
-      final invite = results[1] as Map<String, dynamic>;
-      final rawCodes = invite['codes'];
+      var invite = results[1] as Map<String, dynamic>;
+      var rawCodes = invite['codes'];
+      // Match Orange: create a code when none exists, then fetch panel data.
+      if (rawCodes is! List || rawCodes.isEmpty) {
+        try {
+          await _service.generateInviteCode().timeout(const Duration(seconds: 12));
+          invite = await _service.getInviteInfo().timeout(const Duration(seconds: 12));
+          rawCodes = invite['codes'];
+        } catch (_) {
+          // Keep the account page usable if the panel cannot create a code.
+        }
+      }
       if (!mounted) return;
       setState(() {
         _signedIn = true;
@@ -166,11 +176,25 @@ class _QndxxMyViewState extends ConsumerState<QndxxMyView> {
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            QrImageView(
-              data: url,
-              size: 220,
-              backgroundColor: Colors.white,
-              semanticsLabel: 'QNDXX 邀请二维码',
+            Container(
+              width: 252,
+              height: 252,
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFFE5E7EB)),
+              ),
+              child: QrImageView(
+                data: url,
+                version: QrVersions.auto,
+                size: 220,
+                backgroundColor: Colors.white,
+                errorCorrectionLevel: QrErrorCorrectLevel.M,
+                eyeStyle: const QrEyeStyle(eyeShape: QrEyeShape.square, color: Colors.black),
+                dataModuleStyle: const QrDataModuleStyle(dataModuleShape: QrDataModuleShape.square, color: Colors.black),
+                semanticsLabel: 'QNDXX 邀请二维码',
+              ),
             ),
             const SizedBox(height: 12),
             SelectableText(url, textAlign: TextAlign.center),
