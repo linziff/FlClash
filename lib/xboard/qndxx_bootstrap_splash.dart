@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'qndxx_config_service.dart';
+
 /// First Flutter frame shown immediately, before Rust, database and platform
 /// initialization. It follows the operating system appearance so Android's
 /// first Flutter splash never flashes a light surface in dark mode.
@@ -88,6 +90,20 @@ class _BootstrapSplashBody extends StatelessWidget {
                   fontSize: 14,
                   color: colors.onSurfaceVariant,
                   decoration: TextDecoration.none,
+                ),
+              ),
+              const SizedBox(height: 18),
+              ValueListenableBuilder<int>(
+                valueListenable: QndxxConfigService.instance.configRevision,
+                builder: (context, _, _) => Text(
+                  QndxxConfigService.instance.appWebsite,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: colors.primary,
+                    decoration: TextDecoration.none,
+                  ),
                 ),
               ),
               const SizedBox(height: 30),
