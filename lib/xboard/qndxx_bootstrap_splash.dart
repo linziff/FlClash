@@ -92,7 +92,11 @@ class _BootstrapSplashBody extends StatelessWidget {
                     width: 112,
                     height: 112,
                     child: Center(
-                      child: Icon(Icons.apps_rounded, size: 72, color: colors.onSurface),
+                      child: Icon(
+                        Icons.apps_rounded,
+                        size: 72,
+                        color: colors.onSurface,
+                      ),
                     ),
                   ),
                 ),

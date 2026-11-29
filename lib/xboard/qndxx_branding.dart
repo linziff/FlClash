@@ -118,7 +118,6 @@ class _QndxxStartupSplashState extends State<QndxxStartupSplash> {
                       height: 26,
                       child: ActivityIndicator(),
                     ),
-
                   ],
                 ),
               ),

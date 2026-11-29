@@ -31,6 +31,7 @@ class QndxxConfigService {
 
   Map<String, dynamic> _local = const {};
   Map<String, dynamic> _remote = const {};
+
   /// Notifies splash/login surfaces when the remote branding config arrives.
   final ValueNotifier<int> configRevision = ValueNotifier<int>(0);
   String? _fastestPanel;
