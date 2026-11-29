@@ -33,6 +33,7 @@ class DashboardView extends ConsumerStatefulWidget {
 
 class _DashboardViewState extends ConsumerState<DashboardView> {
   var _editing = false;
+  var _refreshingSubscriptions = false;
   final _cardKeys = <DashboardWidget, GlobalKey>{};
   late final ScrollController _controller;
 
@@ -50,6 +51,21 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
 
   void _setEditing(bool editing) {
     setState(() => _editing = editing);
+  }
+
+  Future<void> _refreshSubscriptions() async {
+    if (_refreshingSubscriptions) return;
+    setState(() => _refreshingSubscriptions = true);
+    try {
+      await ref.read(profilesActionProvider.notifier).updateProfiles();
+      if (!mounted) return;
+      dialogs.showBanner('节点订阅已更新', level: BannerLevel.success);
+    } catch (error) {
+      if (!mounted) return;
+      dialogs.showBanner('更新节点订阅失败：$error', level: BannerLevel.error);
+    } finally {
+      if (mounted) setState(() => _refreshingSubscriptions = false);
+    }
   }
 
   GlobalKey _cardKeyOf(DashboardWidget widget) =>
@@ -76,6 +92,14 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
           ? appLocalizations.editDashboard
           : appLocalizations.dashboard,
       actions: [
+        if (!editing)
+          AppBarActionButton(
+            data: IconButtonData(
+              glyph: AppGlyphs.refresh,
+              tooltip: '更新节点订阅',
+              onPressed: _refreshingSubscriptions ? null : _refreshSubscriptions,
+            ),
+          ),
         if (!editing) const LiveStatusButton(),
         if (editable && !editing)
           AppBarActionButton(
