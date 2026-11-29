@@ -13,6 +13,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'qndxx_auth_dialogs.dart';
 import 'qndxx_branding.dart';
+import 'qndxx_config_service.dart';
 import 'qndxx_remote_status_service.dart';
 import 'qndxx_subscription_decryptor.dart';
 import 'qndxx_xboard_service.dart';
@@ -179,6 +180,19 @@ class _QndxxLoginDialogState extends ConsumerState<QndxxLoginDialog> {
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 10),
+                  ValueListenableBuilder<int>(
+                    valueListenable: QndxxConfigService.instance.configRevision,
+                    builder: (context, _, _) => Text(
+                      QndxxConfigService.instance.appWebsite,
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: context.colorScheme.primary,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
                   Text(
                     '登录账号后即可同步订阅并管理你的服务。',
                     style: TextStyle(
