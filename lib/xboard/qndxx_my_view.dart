@@ -228,7 +228,7 @@ class _QndxxMyViewState extends ConsumerState<QndxxMyView> {
     final ok = await dialogs.showMessage(
       title: '退出登录',
       message: const TextSpan(
-        text: '确定退出吗？退出后将清除本设备保存的登录信息，并删除当前 QNDXX 节点订阅；再次使用需要重新登录并导入订阅。',
+        text: '确定退出吗？退出后将清除本设备保存的登录信息，并删除当前青年大学习节点订阅；再次使用需要重新登录并导入订阅。',
       ),
       confirmText: '确定退出',
       destructive: true,
@@ -440,7 +440,31 @@ class _QndxxMyViewState extends ConsumerState<QndxxMyView> {
           24 + context.bottomInset + MediaQuery.viewInsetsOf(context).bottom,
         ),
         children: [
-          if (_loading) const LinearProgressIndicator(),
+          if (_loading) ...[
+            Row(
+              children: [
+                SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: colors.primary,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Text(
+                  '正在加载青年大学习账户信息…',
+                  style: TextStyle(
+                    color: colors.onSurfaceVariant,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            const LinearProgressIndicator(),
+          ],
           if (_error != null)
             Card(
               color: colors.errorContainer,
@@ -460,7 +484,7 @@ class _QndxxMyViewState extends ConsumerState<QndxxMyView> {
               color: colors.primary,
             ),
             const SizedBox(height: 12),
-            const Center(child: Text('登录 QNDXX 账号，管理套餐与账户服务')),
+            const Center(child: Text('登录青年大学习账号，管理套餐与账户服务')),
             const SizedBox(height: 18),
             FilledButton.icon(
               onPressed: _loading ? null : _login,
