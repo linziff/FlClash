@@ -28,6 +28,7 @@ class _QndxxMyViewState extends ConsumerState<QndxxMyView> {
   final _service = QndxxXboardService.instance;
   bool _loading = true;
   bool _signedIn = false;
+  bool _loggingOut = false;
   String? _error;
   Map<String, dynamic> _account = const {};
   Map<String, dynamic> _subscription = const {};
@@ -224,6 +225,8 @@ class _QndxxMyViewState extends ConsumerState<QndxxMyView> {
   }
 
   Future<void> _logout() async {
+    if (_loggingOut) return;
+    final navigator = Navigator.of(context, rootNavigator: true);
     final ok = await showDialog<bool>(
       context: context,
       useRootNavigator: true,
@@ -243,12 +246,16 @@ class _QndxxMyViewState extends ConsumerState<QndxxMyView> {
         ],
       ),
     );
-    if (ok != true) return;
+    if (ok != true || !mounted) return;
+    setState(() => _loggingOut = true);
+    dialogs.showBanner('正在退出登录…', level: BannerLevel.info);
     try {
       await _service.logout().timeout(const Duration(seconds: 8));
     } catch (error) {
-      if (mounted)
-        dialogs.showBanner('本地退出登录失败：$error', level: BannerLevel.warning);
+      if (mounted) {
+        setState(() => _loggingOut = false);
+        dialogs.showBanner('退出登录失败：$error', level: BannerLevel.error);
+      }
       return;
     }
     if (!mounted) return;
@@ -263,7 +270,6 @@ class _QndxxMyViewState extends ConsumerState<QndxxMyView> {
 
     // Logging out must return to the same mandatory sign-in screen used on
     // first launch, rather than leaving the user on an empty account tab.
-    final navigator = Navigator.of(context, rootNavigator: true);
     await navigator.push<void>(
       MaterialPageRoute<void>(
         fullscreenDialog: false,
@@ -272,7 +278,10 @@ class _QndxxMyViewState extends ConsumerState<QndxxMyView> {
     );
 
     // The login route only returns after a successful authentication.
-    if (mounted) await _refresh();
+    if (mounted) {
+      setState(() => _loggingOut = false);
+      await _refresh();
+    }
   }
 
   double _availableCommission() {
@@ -639,9 +648,11 @@ class _QndxxMyViewState extends ConsumerState<QndxxMyView> {
                 ),
                 const SizedBox(height: 8),
                 FilledButton.icon(
-                  onPressed: _logout,
-                  icon: const Icon(Icons.logout),
-                  label: const Text('退出登录'),
+                  onPressed: _loggingOut ? null : _logout,
+                  icon: _loggingOut
+                      ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                      : const Icon(Icons.logout),
+                  label: Text(_loggingOut ? '正在退出…' : '退出登录'),
                 ),
               ]),
             ],
