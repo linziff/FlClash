@@ -259,3 +259,26 @@ jobs:
       - run: flutter analyze --no-fatal-infos
       - name: Run focused QNDXX configuration tests
         run: flutter test test/xboard --reporter expanded
+
+  release:
+    name: Publish GitHub Release v6.6.6
+    needs: [android, windows, macos, analyze]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all platform packages
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+      - name: List release assets
+        run: find release-assets -type f -printf '%P (%s bytes)\\n' | sort
+      - name: Publish v6.6.6
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v6.6.6
+          target_commitish: ${{ github.sha }}
+          name: 青年大学习 QNDXX v6.6.6
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          overwrite_files: true
+          files: |
+            release-assets/**/*
