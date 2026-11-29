@@ -728,9 +728,12 @@ class QndxxXboardService {
         );
       }
     }
-    // The panel-provided subscribe_url may still point at a retired www host.
-    // Use it only as a legacy fallback when no subscription domains are configured.
-    if (candidates.isEmpty && subscribeUrl.isNotEmpty) {
+    // Always retain XBoard's own subscribe_url as a candidate. It is the
+    // authoritative URL returned for this account and may use a dedicated CDN
+    // host/path (for example /s/{token}) that is not represented by the
+    // optional QNDXX endpoint list. Configured encrypted endpoints remain
+    // candidates too; invalid/404 responses cannot win the content validation.
+    if (subscribeUrl.isNotEmpty) {
       candidates.add(_SubscriptionCandidate(subscribeUrl, 'GET'));
     }
     final unique = <String, _SubscriptionCandidate>{};
