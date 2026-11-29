@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:fl_clash/common/package.dart';
 import 'package:fl_clash/xboard/qndxx_config_service.dart';
 import 'package:fl_clash/xboard/qndxx_subscription_decryptor.dart';
+import 'package:fl_clash/xboard/qndxx_xboard_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -37,9 +38,48 @@ void main() {
 
   test('loads Crisp site configuration and subscription policy', () {
     expect(config.crispWebsiteId, '92f20590-a75f-4b50-a521-6d5fc7a356dd');
-    expect(config.preferEncrypt, isTrue);
+    expect(config.preferEncrypt, isFalse);
     expect(config.decryptKey, isEmpty);
     expect(config.obfuscationPrefix, isEmpty);
+  });
+
+  test('races every configured subscription domain using the native path', () {
+    const nativeUrl =
+        'https://cdn-static-assets.qndxx.uk/s/0123456789abcdef0123456789abcdef';
+    const domains = [
+      'https://sub.toufq.com',
+      'https://subscribe.toufq.com',
+      'https://profile.toufq.com',
+      'https://config.toufq.com',
+      'https://nodes.toufq.com',
+      'https://feed.qndxx.uk',
+      'https://clash.qndxx.uk',
+      'https://client.qndxx.uk',
+      'https://proxy.qndxx.uk',
+      'https://node.qndxx.uk',
+    ];
+    final candidates = QndxxXboardService.instance
+        .subscriptionCandidateUrlsForTest(
+          nativeUrl,
+          [
+            for (final domain in domains)
+              {
+                'url': domain,
+                'description': domain,
+                'method': 'GET',
+                'requiresToken': true,
+              },
+          ],
+        );
+
+    expect(candidates, hasLength(11));
+    for (final domain in domains) {
+      expect(
+        candidates,
+        contains('$domain/s/0123456789abcdef0123456789abcdef'),
+      );
+    }
+    expect(candidates, contains(nativeUrl));
   });
 
   test('does not invent panel endpoints before remote config is loaded', () {
