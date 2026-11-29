@@ -13,6 +13,7 @@ import 'package:crypto/crypto.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:prism_ui/prism_ui.dart';
 import 'package:prism_ui/theme_data.dart' as prism;
 
 /// Fresh, self-contained implementation of the QNDXX account tab.
@@ -492,7 +493,7 @@ class _QndxxMyViewState extends ConsumerState<QndxxMyView> {
           key: const PageStorageKey<String>('qndxx-my-page-v2'),
           padding: EdgeInsets.fromLTRB(
             16,
-            context.contentTopPadding,
+            context.sectionsTopPadding,
             16,
             96 +
                 MediaQuery.paddingOf(context).bottom +
