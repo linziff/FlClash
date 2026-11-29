@@ -14,6 +14,7 @@ import 'common/app_data.dart';
 import 'common/common.dart';
 import 'common/preferences_store.dart';
 import 'common/window.dart';
+import 'providers/providers.dart';
 import 'xboard/qndxx_bootstrap_splash.dart';
 import 'xboard/qndxx_config_service.dart';
 import 'xboard/qndxx_remote_status_service.dart';
@@ -74,13 +75,20 @@ class _QndxxBootstrapGateState extends State<_QndxxBootstrapGate> {
       await RustLib.init();
       final version = await system.init();
       final container = await bootstrap.init(version);
+      // Desktop runners start hidden. Reveal the branded Flutter splash as
+      // soon as the native window is ready instead of waiting for core attach;
+      // respect the user's silent-launch preference.
+      if ((Platform.isWindows || Platform.isMacOS) &&
+          !container.read(appSettingProvider).silentLaunch) {
+        await window?.show();
+      }
       await FlClashHttpOverrides.trustCoreRoots();
       HttpOverrides.global = FlClashHttpOverrides(container);
       request.attach(container.read);
 
-      // Let the branded entrance animation finish, but do not hold the
-      // startup screen for several extra seconds on fast desktop machines.
-      const minimumSplashDuration = Duration(milliseconds: 2600);
+      // Keep the branded splash visible long enough to be seen on fast
+      // Windows/macOS machines as well as Android.
+      const minimumSplashDuration = Duration(milliseconds: 4000);
       final elapsed = DateTime.now().difference(_startedAt);
       if (elapsed < minimumSplashDuration) {
         await Future<void>.delayed(minimumSplashDuration - elapsed);
