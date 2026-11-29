@@ -1,18 +1,42 @@
 import 'package:flutter/material.dart';
 
+import '../common/preferences.dart';
 import 'qndxx_config_service.dart';
 
 /// First Flutter frame shown immediately, before Rust, database and platform
 /// initialization. It follows the operating system appearance so Android's
 /// first Flutter splash never flashes a light surface in dark mode.
-class QndxxBootstrapSplash extends StatelessWidget {
+class QndxxBootstrapSplash extends StatefulWidget {
   const QndxxBootstrapSplash({super.key});
+
+  @override
+  State<QndxxBootstrapSplash> createState() => _QndxxBootstrapSplashState();
+}
+
+class _QndxxBootstrapSplashState extends State<QndxxBootstrapSplash> {
+  ThemeMode _themeMode = ThemeMode.system;
+
+  @override
+  void initState() {
+    super.initState();
+    _restoreThemeMode();
+  }
+
+  Future<void> _restoreThemeMode() async {
+    try {
+      final config = await preferences.getConfig();
+      if (!mounted || config == null) return;
+      setState(() => _themeMode = config.themeProps.themeMode);
+    } catch (_) {
+      // The splash remains system-themed when saved settings are unavailable.
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      themeMode: ThemeMode.system,
+      themeMode: _themeMode,
       theme: ThemeData(
         useMaterial3: true,
         brightness: Brightness.light,
