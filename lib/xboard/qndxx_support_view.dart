@@ -1,4 +1,5 @@
 import 'package:fl_clash/widgets/widgets.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:in_app_webview_flutter/flutter_inappwebview.dart';
 
@@ -97,10 +98,12 @@ class _QndxxSupportViewState extends State<QndxxSupportView> {
                 fit: StackFit.expand,
                 children: [
                   Positioned.fill(
-                    // InAppWebView does not consume BottomInsetScope like Flutter
-                    // scrollables do. Reserve the existing dock area inside the web
-                    // viewport so Crisp's fixed composer stays above the dock.
-                    bottom: context.bottomInset,
+                    // Android only: keep Crisp's fixed composer above the bottom
+                    // dock and let the reserved area show the same white background.
+                    // Windows and macOS retain their original full-height viewport.
+                    bottom: defaultTargetPlatform == TargetPlatform.android
+                        ? context.bottomInset
+                        : 0,
                     child: ColoredBox(
                       color: context.colorScheme.surface,
                       child: InAppWebView(
