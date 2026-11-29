@@ -671,22 +671,52 @@ class QndxxXboardService {
     final config = QndxxConfigService.instance;
     final candidates = <_SubscriptionCandidate>[];
     for (final item in config.subscriptionUrls) {
-      final base = item['url']?.toString() ?? '';
+      final base = item['url']?.toString().trim() ?? '';
+      if (base.isEmpty) continue;
+
+      // Current QNDXX remote config stores path/method directly on each
+      // subscription URL. Keep compatibility with the older nested endpoints
+      // schema, but do not silently fall back to the panel's legacy URL when
+      // configured domains are present.
+      final endpointEntries = <MapEntry<String, Map<String, dynamic>>>[];
+      final directPath = item['path']?.toString().trim() ?? '';
+      if (directPath.isNotEmpty) {
+        endpointEntries.add(
+          MapEntry(
+            item['name']?.toString() ?? 'default',
+            <String, dynamic>{
+              'path': directPath,
+              'method': item['method'] ?? 'GET',
+              'requiresToken': item['requiresToken'] != false,
+              'isEncrypt': item['isEncrypt'] ?? directPath.contains('encrypt'),
+            },
+          ),
+        );
+      }
       final endpoints = _map(item['endpoints']);
-      final ordered = endpoints.entries.toList()
-        ..sort((a, b) {
-          bool encrypted(Map value, String key) =>
-              value['isEncrypt'] == true || key.toLowerCase() == 'v2';
-          final ae = encrypted(_map(a.value), a.key);
-          final be = encrypted(_map(b.value), b.key);
-          if (ae == be) return a.key.compareTo(b.key);
-          return preferEncrypt ? (be ? 1 : -1) : (ae ? 1 : -1);
-        });
-      for (final entry in ordered) {
-        final endpoint = _map(entry.value);
-        final path = endpoint['path']?.toString() ?? '';
-        if (base.isEmpty || path.isEmpty) continue;
-        final resolved = path.replaceAll('{token}', token);
+      endpointEntries.addAll(
+        endpoints.entries.map(
+          (entry) => MapEntry(entry.key, _map(entry.value)),
+        ),
+      );
+      endpointEntries.sort((a, b) {
+        bool encrypted(Map<String, dynamic> value, String key) =>
+            value['isEncrypt'] == true ||
+            key.toLowerCase() == 'v2' ||
+            (value['path']?.toString().contains('encrypt') ?? false);
+        final ae = encrypted(a.value, a.key);
+        final be = encrypted(b.value, b.key);
+        if (ae == be) return a.key.compareTo(b.key);
+        return preferEncrypt ? (be ? 1 : -1) : (ae ? 1 : -1);
+      });
+
+      for (final entry in endpointEntries) {
+        final endpoint = entry.value;
+        final path = endpoint['path']?.toString().trim() ?? '';
+        if (path.isEmpty) continue;
+        final resolved = endpoint['requiresToken'] == false
+            ? path
+            : path.replaceAll('{token}', token);
         final joined = base.endsWith('/')
             ? '$base${resolved.startsWith('/') ? resolved.substring(1) : resolved}'
             : '$base${resolved.startsWith('/') ? resolved : '/$resolved'}';
