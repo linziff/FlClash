@@ -660,11 +660,35 @@ class _QndxxAccountViewState extends ConsumerState<QndxxAccountView> {
         ],
       ],
     );
-    // Use the same inherited app typography as the dashboard and account tab.
+    // The app does not bundle a CJK font today. Prefer the Simplified
+    // Chinese fonts shipped with each desktop OS before generic fallbacks;
+    // this avoids mixing Traditional-Chinese glyph fallbacks in plan content.
+    final cjkFallback = Platform.isWindows
+        ? const [
+            'Microsoft YaHei UI',
+            'Microsoft YaHei',
+            'SimHei',
+            'Noto Sans CJK SC',
+          ]
+        : Platform.isMacOS
+        ? const [
+            'PingFang SC',
+            'Hiragino Sans GB',
+            'Noto Sans CJK SC',
+          ]
+        : const [
+            'Noto Sans CJK SC',
+            'Noto Sans SC',
+            'WenQuanYi Micro Hei',
+          ];
+
     return Scaffold(
       title: '商店',
       backgroundColor: context.colorScheme.surface,
-      body: pageBody,
+      body: DefaultTextStyle.merge(
+        style: TextStyle(fontFamilyFallback: cjkFallback),
+        child: pageBody,
+      ),
     );
   }
 }
