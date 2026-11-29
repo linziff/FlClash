@@ -701,7 +701,9 @@ class QndxxXboardService {
         );
       }
     }
-    if (subscribeUrl.isNotEmpty) {
+    // The panel-provided subscribe_url may still point at a retired www host.
+    // Use it only as a legacy fallback when no subscription domains are configured.
+    if (candidates.isEmpty && subscribeUrl.isNotEmpty) {
       candidates.add(_SubscriptionCandidate(subscribeUrl, 'GET'));
     }
     final unique = <String, _SubscriptionCandidate>{};
@@ -736,96 +738,114 @@ class QndxxXboardService {
       token,
       config.preferEncrypt,
     );
+    if (candidates.isEmpty) {
+      throw StateError('远程配置没有可用的订阅服务器地址');
+    }
+
+    // Race all configured subscription hosts concurrently. A host wins only
+    // after its response has been decrypted and validated as Clash YAML or
+    // recognized share links; a fast HTML/404/error response never wins.
+    final completer = Completer<QndxxSubscription>();
+    final cancelTokens = List<CancelToken>.generate(
+      candidates.length,
+      (_) => CancelToken(),
+      growable: false,
+    );
+    var finished = 0;
     Object? lastError;
-    for (final candidate in candidates) {
-      final url = candidate.url;
-      try {
-        Response<Object?>? result;
-        Object? requestError;
-        for (var attempt = 0; attempt < 3; attempt++) {
+
+    for (var index = 0; index < candidates.length; index++) {
+      final candidate = candidates[index];
+      final cancelToken = cancelTokens[index];
+      unawaited(() async {
+        try {
+          final options = Options(
+            responseType: ResponseType.plain,
+            headers: {
+              'User-Agent': config.subscriptionUserAgent,
+              'Accept': '*/*',
+            },
+            receiveTimeout: const Duration(seconds: 15),
+            sendTimeout: const Duration(seconds: 10),
+          );
+          final result = candidate.method == 'POST'
+              ? await _dio.post<Object?>(
+                  candidate.url,
+                  data: {'token': token},
+                  options: options,
+                  cancelToken: cancelToken,
+                )
+              : await _dio.get<Object?>(
+                  candidate.url,
+                  options: options,
+                  cancelToken: cancelToken,
+                );
+
+          var text = result.data?.toString() ?? '';
+          final obfuscationPrefix = config.obfuscationPrefix;
+          if (obfuscationPrefix.isNotEmpty &&
+              text.startsWith(obfuscationPrefix)) {
+            text = text.substring(obfuscationPrefix.length);
+          }
+          if (text.isEmpty) {
+            throw StateError('订阅响应为空');
+          }
           try {
-            final options = Options(
-              responseType: ResponseType.plain,
-              headers: {
-                'User-Agent': config.subscriptionUserAgent,
-                'Accept': '*/*',
-              },
-            );
-            result = candidate.method == 'POST'
-                ? await _dio.post<Object?>(
-                    url,
-                    data: {'token': token},
-                    options: options,
-                  )
-                : await _dio.get<Object?>(url, options: options);
-            break;
-          } catch (error) {
-            requestError = error;
-            if (attempt < 2) {
-              await Future<void>.delayed(Duration(seconds: attempt + 1));
+            final json = _map(jsonDecode(text));
+            if (json['data'] is String) {
+              text = json['data'] as String;
+            }
+          } catch (_) {
+            // Plain-text subscription bodies are expected for many panels.
+          }
+
+          final decodedContents = QndxxSubscriptionDecryptor.decodeCandidates(
+            text,
+            config.decryptKey,
+          );
+          String? validContent;
+          for (final content in decodedContents) {
+            if (_looksLikeClash(content) ||
+                QndxxSubscriptionDecryptor.looksLikeShareLinks(content)) {
+              validContent = content;
+              break;
             }
           }
-        }
-        if (result == null) {
-          lastError = requestError ?? StateError('订阅请求失败');
-          continue;
-        }
-        var text = result.data?.toString() ?? '';
-        final obfuscationPrefix = config.obfuscationPrefix;
-        if (obfuscationPrefix.isNotEmpty &&
-            text.startsWith(obfuscationPrefix)) {
-          text = text.substring(obfuscationPrefix.length);
-        }
-        if (text.isEmpty) continue;
-        try {
-          final json = _map(jsonDecode(text));
-          if (json['data'] is String) {
-            text = json['data'] as String;
+          if (validContent == null) {
+            throw StateError('订阅内容校验失败');
           }
-        } catch (_) {
-          // Plain-text subscription bodies are expected for many panels.
-        }
-        final decodedContents = QndxxSubscriptionDecryptor.decodeCandidates(
-          text,
-          config.decryptKey,
-        );
-        final validContents = decodedContents
-            .where(_looksLikeClash)
-            .toList(growable: false);
-        if (validContents.isNotEmpty) {
-          return QndxxSubscription(
-            bytes: Uint8List.fromList(utf8.encode(validContents.first)),
-            sourceUrl: url,
-            userInfo: result.headers.value('subscription-userinfo'),
-          );
-        }
 
-        // Some XBoard nodes expose a Base64-encoded V2Ray share-link list
-        // instead of Clash YAML. Preserve it for the core share-link decoder
-        // used by the login/import flow rather than rejecting it as invalid.
-        String? shareLinkContent;
-        for (final candidateContent in decodedContents) {
-          if (QndxxSubscriptionDecryptor.looksLikeShareLinks(
-            candidateContent,
-          )) {
-            shareLinkContent = candidateContent;
-            break;
+          if (!completer.isCompleted) {
+            completer.complete(
+              QndxxSubscription(
+                bytes: Uint8List.fromList(utf8.encode(validContent)),
+                sourceUrl: candidate.url,
+                userInfo: result.headers.value('subscription-userinfo'),
+              ),
+            );
+            for (var other = 0; other < cancelTokens.length; other++) {
+              if (other != index && !cancelTokens[other].isCancelled) {
+                cancelTokens[other].cancel('A faster valid subscription host won');
+              }
+            }
+          }
+        } catch (error) {
+          if (error is! DioException ||
+              error.type != DioExceptionType.cancel) {
+            lastError = error;
+          }
+        } finally {
+          finished++;
+          if (finished == candidates.length && !completer.isCompleted) {
+            completer.completeError(
+              StateError('所有订阅服务器均失败：${_safeError(lastError)}'),
+            );
           }
         }
-        if (shareLinkContent != null) {
-          return QndxxSubscription(
-            bytes: Uint8List.fromList(utf8.encode(shareLinkContent)),
-            sourceUrl: url,
-            userInfo: result.headers.value('subscription-userinfo'),
-          );
-        }
-
-        lastError = StateError('订阅响应既不是 Mihomo YAML，也不是可识别的节点分享链接');
-      } catch (error) {
-        lastError = error;
-      }
+      }());
     }
-    throw StateError('获取订阅失败：${_safeError(lastError)}');
+
+    return completer.future;
   }
 
   Future<bool> updateAccountInfo(Map<String, dynamic> data) async {
