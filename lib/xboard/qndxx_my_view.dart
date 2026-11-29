@@ -67,8 +67,12 @@ class _QndxxMyViewState extends ConsumerState<QndxxMyView> {
       // Match Orange: create a code when none exists, then fetch panel data.
       if (rawCodes is! List || rawCodes.isEmpty) {
         try {
-          await _service.generateInviteCode().timeout(const Duration(seconds: 12));
-          invite = await _service.getInviteInfo().timeout(const Duration(seconds: 12));
+          await _service.generateInviteCode().timeout(
+            const Duration(seconds: 12),
+          );
+          invite = await _service.getInviteInfo().timeout(
+            const Duration(seconds: 12),
+          );
           rawCodes = invite['codes'];
         } catch (_) {
           // Keep the account page usable if the panel cannot create a code.
@@ -191,8 +195,14 @@ class _QndxxMyViewState extends ConsumerState<QndxxMyView> {
                 size: 220,
                 backgroundColor: Colors.white,
                 errorCorrectionLevel: QrErrorCorrectLevel.M,
-                eyeStyle: const QrEyeStyle(eyeShape: QrEyeShape.square, color: Colors.black),
-                dataModuleStyle: const QrDataModuleStyle(dataModuleShape: QrDataModuleShape.square, color: Colors.black),
+                eyeStyle: const QrEyeStyle(
+                  eyeShape: QrEyeShape.square,
+                  color: Colors.black,
+                ),
+                dataModuleStyle: const QrDataModuleStyle(
+                  dataModuleShape: QrDataModuleShape.square,
+                  color: Colors.black,
+                ),
                 semanticsLabel: 'QNDXX 邀请二维码',
               ),
             ),
