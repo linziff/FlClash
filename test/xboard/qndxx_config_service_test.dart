@@ -20,7 +20,7 @@ void main() {
     expect(QndxxConfigService.provider, 'QNDXX');
     expect(
       QndxxConfigService.remoteConfigUrl,
-      'https://img.toufq.com/speed/blob/main/url/config.json',
+      'https://workers.qndxx.uk/config',
     );
     expect(config.localConfig, isNotEmpty);
     expect(config.panelType, 'xboard');
