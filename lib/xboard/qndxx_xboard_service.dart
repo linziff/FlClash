@@ -666,11 +666,13 @@ class QndxxXboardService {
   List<_SubscriptionCandidate> _subscriptionCandidates(
     String subscribeUrl,
     String token,
-    bool preferEncrypt,
-  ) {
+    bool preferEncrypt, {
+    List<Map<String, dynamic>>? configuredUrls,
+  }) {
     final config = QndxxConfigService.instance;
     final candidates = <_SubscriptionCandidate>[];
-    for (final item in config.subscriptionUrls) {
+    final nativeUri = Uri.parse(subscribeUrl);
+    for (final item in configuredUrls ?? config.subscriptionUrls) {
       final base = item['url']?.toString().trim() ?? '';
       if (base.isEmpty) continue;
 
@@ -696,6 +698,413 @@ class QndxxXboardService {
           (entry) => MapEntry(entry.key, _map(entry.value)),
         ),
       );
+
+      // A plain domain entry inherits the exact native XBoard subscription
+      // path/query returned by getSubscribe (commonly /s/{token}). This makes
+      // all configured subscription domains participate in the same race,
+      // without inventing an API path or requiring a custom encryption key.
+      if (endpointEntries.isEmpty) {
+        final baseUri = Uri.tryParse(base);
+        if (baseUri == null ||
+            baseUri.host.isEmpty ||
+            (baseUri.scheme != 'https' && baseUri.scheme != 'http') ||
+            nativeUri.path.isEmpty) {
+          continue;
+        }
+        final basePath = baseUri.path.replaceFirst(RegExp(r'/+
+        bool encrypted(Map<String, dynamic> value, String key) =>
+            value['isEncrypt'] == true ||
+            key.toLowerCase() == 'v2' ||
+            (value['path']?.toString().contains('encrypt') ?? false);
+        final ae = encrypted(a.value, a.key);
+        final be = encrypted(b.value, b.key);
+        if (ae == be) return a.key.compareTo(b.key);
+        return preferEncrypt ? (be ? 1 : -1) : (ae ? 1 : -1);
+      });
+
+      for (final entry in endpointEntries) {
+        final endpoint = entry.value;
+        final path = endpoint['path']?.toString().trim() ?? '';
+        if (path.isEmpty) continue;
+        final resolved = endpoint['requiresToken'] == false
+            ? path
+            : path.replaceAll('{token}', token);
+        final joined = base.endsWith('/')
+            ? '$base${resolved.startsWith('/') ? resolved.substring(1) : resolved}'
+            : '$base${resolved.startsWith('/') ? resolved : '/$resolved'}';
+        final uri = Uri.parse(joined);
+        final query = Map<String, String>.from(uri.queryParameters);
+        query.putIfAbsent('flag', () => 'flclash');
+        candidates.add(
+          _SubscriptionCandidate(
+            uri.replace(queryParameters: query).toString(),
+            endpoint['method']?.toString().toUpperCase() ?? 'GET',
+          ),
+        );
+      }
+    }
+    // Always retain XBoard's own subscribe_url as a candidate. It is the
+    // authoritative URL returned for this account and may use a dedicated CDN
+    // host/path (for example /s/{token}) that is not represented by the
+    // optional QNDXX endpoint list. Configured encrypted endpoints remain
+    // candidates too; invalid/404 responses cannot win the content validation.
+    if (subscribeUrl.isNotEmpty) {
+      candidates.add(_SubscriptionCandidate(subscribeUrl, 'GET'));
+    }
+    final unique = <String, _SubscriptionCandidate>{};
+    for (final candidate in candidates) {
+      unique.putIfAbsent(candidate.url, () => candidate);
+    }
+    return unique.values.toList(growable: false);
+  }
+
+  @visibleForTesting
+  List<String> subscriptionCandidateUrlsForTest(
+    String subscribeUrl,
+    List<Map<String, dynamic>> configuredUrls,
+  ) {
+    final token = _extractToken(subscribeUrl, const {}) ?? '';
+    return _subscriptionCandidates(
+      subscribeUrl,
+      token,
+      false,
+      configuredUrls: configuredUrls,
+    ).map((candidate) => candidate.url).toList(growable: false);
+  }
+
+  bool _looksLikeClash(String content) =>
+      QndxxSubscriptionDecryptor.looksLikeClash(content);
+
+  Future<QndxxSubscription> downloadSubscription() async {
+    if (_token == null || _panelUrl == null) await restoreSession();
+    final response = await _authorizedGet('/api/v1/user/getSubscribe');
+    final body = _map(_decode(response.data));
+    final data = _map(body['data']);
+    final subscribeUrl =
+        (data['subscribe_url'] ?? data['subscribeUrl'])?.toString() ?? '';
+    if (subscribeUrl.isEmpty) {
+      throw StateError(_message(body) ?? '账号没有返回订阅地址');
+    }
+
+    final token = _extractToken(subscribeUrl, data);
+    if (token == null || token.isEmpty) {
+      throw StateError('无法从订阅信息中提取订阅 Token');
+    }
+
+    final config = QndxxConfigService.instance;
+    final candidates = _subscriptionCandidates(
+      subscribeUrl,
+      token,
+      config.preferEncrypt,
+    );
+    if (candidates.isEmpty) {
+      throw StateError('远程配置没有可用的订阅服务器地址');
+    }
+
+    // Race all configured subscription hosts concurrently. A host wins only
+    // after its response has been decrypted and validated as Clash YAML or
+    // recognized share links; a fast HTML/404/error response never wins.
+    final completer = Completer<QndxxSubscription>();
+    final cancelTokens = List<CancelToken>.generate(
+      candidates.length,
+      (_) => CancelToken(),
+      growable: false,
+    );
+    var finished = 0;
+    Object? lastError;
+
+    for (var index = 0; index < candidates.length; index++) {
+      final candidate = candidates[index];
+      final cancelToken = cancelTokens[index];
+      unawaited(() async {
+        try {
+          final options = Options(
+            responseType: ResponseType.plain,
+            headers: {
+              'User-Agent': config.subscriptionUserAgent,
+              'Accept': '*/*',
+            },
+            receiveTimeout: const Duration(seconds: 15),
+            sendTimeout: const Duration(seconds: 10),
+          );
+          final result = candidate.method == 'POST'
+              ? await _dio.post<Object?>(
+                  candidate.url,
+                  data: {'token': token},
+                  options: options,
+                  cancelToken: cancelToken,
+                )
+              : await _dio.get<Object?>(
+                  candidate.url,
+                  options: options,
+                  cancelToken: cancelToken,
+                );
+
+          var text = result.data?.toString() ?? '';
+          final obfuscationPrefix = config.obfuscationPrefix;
+          if (obfuscationPrefix.isNotEmpty &&
+              text.startsWith(obfuscationPrefix)) {
+            text = text.substring(obfuscationPrefix.length);
+          }
+          if (text.isEmpty) {
+            throw StateError('订阅响应为空');
+          }
+          try {
+            final json = _map(jsonDecode(text));
+            if (json['data'] is String) {
+              text = json['data'] as String;
+            }
+          } catch (_) {
+            // Plain-text subscription bodies are expected for many panels.
+          }
+
+          final decodedContents = QndxxSubscriptionDecryptor.decodeCandidates(
+            text,
+            config.decryptKey,
+          );
+          String? validContent;
+          for (final content in decodedContents) {
+            if (_looksLikeClash(content) ||
+                QndxxSubscriptionDecryptor.looksLikeShareLinks(content)) {
+              validContent = content;
+              break;
+            }
+          }
+          if (validContent == null) {
+            throw StateError('订阅内容校验失败');
+          }
+
+          if (!completer.isCompleted) {
+            completer.complete(
+              QndxxSubscription(
+                bytes: Uint8List.fromList(utf8.encode(validContent)),
+                sourceUrl: candidate.url,
+                userInfo: result.headers.value('subscription-userinfo'),
+              ),
+            );
+            for (var other = 0; other < cancelTokens.length; other++) {
+              if (other != index && !cancelTokens[other].isCancelled) {
+                cancelTokens[other].cancel(
+                  'A faster valid subscription host won',
+                );
+              }
+            }
+          }
+        } catch (error) {
+          if (error is! DioException || error.type != DioExceptionType.cancel) {
+            lastError = error;
+          }
+        } finally {
+          finished++;
+          if (finished == candidates.length && !completer.isCompleted) {
+            completer.completeError(
+              StateError('所有订阅服务器均失败：${_safeError(lastError)}'),
+            );
+          }
+        }
+      }());
+    }
+
+    return completer.future;
+  }
+
+  Future<bool> updateAccountInfo(Map<String, dynamic> data) async {
+    final body = _map(
+      _decode((await _authorizedPost('/api/v1/user/update', data)).data),
+    );
+    return _responseSucceeded(body);
+  }
+
+  Future<bool> resetAccountSecurity() async {
+    final body = _map(
+      _decode((await _authorizedGet('/api/v1/user/resetSecurity')).data),
+    );
+    return _responseSucceeded(body);
+  }
+
+  Future<bool> register({
+    required String email,
+    required String password,
+    String? emailCode,
+    String? inviteCode,
+  }) async {
+    final data = <String, dynamic>{
+      'email': email,
+      'password': password,
+      if (emailCode != null && emailCode.isNotEmpty) 'email_code': emailCode,
+      if (inviteCode != null && inviteCode.isNotEmpty)
+        'invite_code': inviteCode,
+    };
+    final body = _map(
+      _decode((await _publicPost('/api/v1/passport/auth/register', data)).data),
+    );
+    return _responseSucceeded(body);
+  }
+
+  Future<bool> sendEmailVerifyCode(String email) async {
+    final body = _map(
+      _decode(
+        (await _publicPost('/api/v1/passport/comm/sendEmailVerify', {
+          'email': email,
+        })).data,
+      ),
+    );
+    return body['data'] == true;
+  }
+
+  Future<bool> forgotPassword(
+    String email,
+    String code,
+    String newPassword,
+  ) async {
+    final body = _map(
+      _decode(
+        (await _publicPost('/api/v1/passport/auth/forget', {
+          'email': email,
+          'password': newPassword,
+          'email_code': code,
+        })).data,
+      ),
+    );
+    return _responseSucceeded(body);
+  }
+
+  Future<Map<String, dynamic>?> getOrder(String tradeNo) async {
+    final body = _map(
+      _decode(
+        (await _authorizedGet(
+          '/api/v1/user/order/detail?trade_no=$tradeNo',
+        )).data,
+      ),
+    );
+    final data = body['data'];
+    return data is Map ? _map(data) : null;
+  }
+
+  Future<Map<String, dynamic>?> checkCoupon(String code, int planId) async {
+    final body = _map(
+      _decode(
+        (await _authorizedPost('/api/v1/user/coupon/check', {
+          'code': code,
+          'plan_id': planId,
+        })).data,
+      ),
+    );
+    final data = body['data'];
+    return data is Map ? _map(data) : null;
+  }
+
+  Future<bool> withdrawCommission({
+    required double amount,
+    required String method,
+    required Map<String, dynamic> params,
+  }) async {
+    final body = _map(
+      _decode(
+        (await _authorizedPost('/api/v1/user/invite/withdraw', {
+          'amount': amount,
+          'method': method,
+          ...params,
+        })).data,
+      ),
+    );
+    return _responseSucceeded(body);
+  }
+
+  Future<bool> transferCommissionToBalance(double amount) async {
+    final body = _map(
+      _decode(
+        (await _authorizedPost('/api/v1/user/invite/transfer', {
+          'amount': amount,
+        })).data,
+      ),
+    );
+    return _responseSucceeded(body);
+  }
+
+  Future<Map<String, dynamic>> checkForUpdates() async {
+    final config = QndxxConfigService.instance;
+    if (config.localConfig.isEmpty) {
+      await config.initialize(refreshRemote: true);
+    } else {
+      await config.refresh();
+    }
+    final urls = config.updateUrls;
+    if (urls.isEmpty) throw StateError('远程配置没有 update 更新服务器');
+    final packageInfo = await PackageInfo.fromPlatform();
+    final platform = Platform.isAndroid
+        ? 'android'
+        : Platform.isWindows
+        ? 'windows'
+        : Platform.isMacOS
+        ? 'macos'
+        : Platform.isIOS
+        ? 'ios'
+        : Platform.isLinux
+        ? 'linux'
+        : 'unknown';
+    Object? lastError;
+    for (final baseUrl in urls) {
+      final normalized = baseUrl.replaceFirst(RegExp(r'/+$'), '');
+      try {
+        final response = await _dio.get<Object?>(
+          normalized + '/api/v1/check-update',
+          queryParameters: {
+            'version': packageInfo.version,
+            'platform': platform,
+          },
+          options: Options(
+            responseType: ResponseType.plain,
+            headers: {
+              'Accept': 'application/json',
+              'User-Agent': config.apiUserAgent,
+            },
+            validateStatus: (status) => status == 200,
+          ),
+        );
+        final body = _map(_decode(response.data));
+        final data = _map(body['data']).isNotEmpty ? _map(body['data']) : body;
+        return {
+          'currentVersion': packageInfo.version,
+          'latestVersion': data['latest_version']?.toString() ?? '',
+          'hasUpdate': data['update_available'] == true,
+          'updateUrl': data['download_url']?.toString() ?? '',
+          'releaseNotes': data['release_notes']?.toString() ?? '',
+          'forceUpdate': data['force_update'] == true,
+          'source': normalized,
+        };
+      } catch (error) {
+        lastError = error;
+      }
+    }
+    throw StateError('所有 QNDXX 更新服务器均不可用：' + _safeError(lastError));
+  }
+
+  void dispose() {
+    _dio.close(force: true);
+  }
+}
+), '');
+        final nativePath = nativeUri.path.replaceFirst(RegExp(r'^/+'), '');
+        final path = '$basePath/$nativePath';
+        final query = <String, String>{...baseUri.queryParameters};
+        for (final entry in nativeUri.queryParameters.entries) {
+          query.putIfAbsent(entry.key, () => entry.value);
+        }
+        final mirroredUri = baseUri.replace(
+          path: path,
+          queryParameters: query.isEmpty ? null : query,
+          fragment: '',
+        );
+        candidates.add(
+          _SubscriptionCandidate(
+            mirroredUri.toString(),
+            item['method']?.toString().toUpperCase() ?? 'GET',
+          ),
+        );
+        continue;
+      }
+
       endpointEntries.sort((a, b) {
         bool encrypted(Map<String, dynamic> value, String key) =>
             value['isEncrypt'] == true ||
