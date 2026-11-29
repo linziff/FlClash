@@ -86,6 +86,23 @@ android {
     }
 }
 
+
+/*
+ * Generate the native Android 12+ splash artwork from the exact QNDXX brand
+ * image used by Flutter. This keeps the system splash and in-app animation
+ * on the same rounded, transparent logo instead of the upstream square icon.
+ */
+val qndxxSplashRes = layout.buildDirectory.dir("generated/res/qndxxSplash")
+android.sourceSets.getByName("main").res.srcDir(qndxxSplashRes)
+val generateQndxxSplashIcon = tasks.register<Copy>("generateQndxxSplashIcon") {
+    from(rootProject.file("../assets/images/logo.png"))
+    into(qndxxSplashRes.map { it.dir("drawable-nodpi") })
+    rename { "qndxx_splash.png" }
+}
+tasks.named("preBuild").configure {
+    dependsOn(generateQndxxSplashIcon)
+}
+
 kotlin {
     compilerOptions {
         jvmTarget.set(JvmTarget.JVM_17)
