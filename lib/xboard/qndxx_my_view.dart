@@ -357,11 +357,7 @@ class _QndxxMyViewState extends ConsumerState<QndxxMyView> {
     final themeMode = ref.watch(
       themeSettingProvider.select((s) => s.themeMode),
     );
-    final brightness = switch (themeMode) {
-      prism.ThemeMode.dark => Brightness.dark,
-      prism.ThemeMode.light => Brightness.light,
-      _ => MediaQuery.platformBrightnessOf(context),
-    };
+    final brightness = ref.watch(currentBrightnessProvider);
     final colors = ref.watch(genColorSchemeProvider(brightness));
     _activeColors = colors;
     final pageTheme = Theme.of(context).copyWith(
