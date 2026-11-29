@@ -22,8 +22,8 @@ xboard:
     website: 官网发布页：toufq.com
     logo_url: https://img.toufq.com/IMG/QNDXXLG.png
   subscription:
-    prefer_encrypt: true
-    # 填入与你的 XBoard 面板一致的解密密钥；加密订阅端点需要此值。
+    # 使用 XBoard 返回的原生 subscribe_url（/s/{token}），不启用自定义加密订阅端点。
+    prefer_encrypt: false
     decrypt_key: ""
   security:
     # 如后端反代配置了响应混淆前缀，请填写完全一致的前缀。
