@@ -14,6 +14,7 @@ import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/ui.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter/material.dart' show MaterialPageRoute;
+import 'package:flutter/material.dart' as material;
 import 'package:dio/dio.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter/services.dart';
@@ -124,7 +125,7 @@ class ApplicationState extends ConsumerState<Application> {
 
   Future<void> _dismissStartupCover() async {
     if (!mounted || !_showStartupCover) return;
-    const minimumDuration = Duration(milliseconds: 2500);
+    const minimumDuration = Duration(milliseconds: 3000);
     final elapsed = DateTime.now().difference(_startupCoverStartedAt);
     if (elapsed < minimumDuration) {
       await Future<void>.delayed(minimumDuration - elapsed);
@@ -259,17 +260,59 @@ class ApplicationState extends ConsumerState<Application> {
             GlobalWidgetsLocalizations.delegate,
           ],
           builder: (context, child) {
-            return buildManagerStack(
-              isDesktop: system.isDesktop,
-              onConnectivityChanged: _handleConnectivityChanged,
-              terminateSignals: _terminateSignals,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  child!,
-                  if (_showStartupCover)
-                    const Positioned.fill(child: QndxxStartupSplash()),
-                ],
+            final theme = material.Theme.of(context);
+            final scheme = theme.colorScheme;
+            // Use a foreground with guaranteed contrast against filled
+            // buttons in both light and dark schemes. Some dark palettes
+            // otherwise pair a deep button fill with a dark label.
+            final filledForeground = scheme.primary.computeLuminance() > 0.45
+                ? material.Colors.black
+                : material.Colors.white;
+            return material.Theme(
+              data: theme.copyWith(
+                filledButtonTheme: material.FilledButtonThemeData(
+                  style: material.FilledButton.styleFrom(
+                    backgroundColor: scheme.primary,
+                    foregroundColor: filledForeground,
+                    disabledBackgroundColor: scheme.surfaceContainerHighest,
+                    disabledForegroundColor: scheme.onSurfaceVariant,
+                  ),
+                ),
+                elevatedButtonTheme: material.ElevatedButtonThemeData(
+                  style: material.ElevatedButton.styleFrom(
+                    backgroundColor: scheme.primary,
+                    foregroundColor: filledForeground,
+                    disabledBackgroundColor: scheme.surfaceContainerHighest,
+                    disabledForegroundColor: scheme.onSurfaceVariant,
+                  ),
+                ),
+                outlinedButtonTheme: material.OutlinedButtonThemeData(
+                  style: material.OutlinedButton.styleFrom(
+                    foregroundColor: scheme.brightness == Brightness.dark
+                        ? scheme.onSurface
+                        : scheme.primary,
+                  ),
+                ),
+                textButtonTheme: material.TextButtonThemeData(
+                  style: material.TextButton.styleFrom(
+                    foregroundColor: scheme.brightness == Brightness.dark
+                        ? scheme.onSurface
+                        : scheme.primary,
+                  ),
+                ),
+              ),
+              child: buildManagerStack(
+                isDesktop: system.isDesktop,
+                onConnectivityChanged: _handleConnectivityChanged,
+                terminateSignals: _terminateSignals,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    child!,
+                    if (_showStartupCover)
+                      const Positioned.fill(child: QndxxStartupSplash()),
+                  ],
+                ),
               ),
             );
           },
