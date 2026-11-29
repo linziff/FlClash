@@ -78,7 +78,7 @@ class _QndxxStartupSplashState extends State<QndxxStartupSplash> {
                   children: [
                     const QndxxBrandLogo(size: 112),
                     const SizedBox(height: 28),
-                    const Text(
+                    Text(
                       '青年大学习',
                       style: TextStyle(
                         fontSize: 28,
@@ -103,7 +103,7 @@ class _QndxxStartupSplashState extends State<QndxxStartupSplash> {
                       ),
                     ),
                     const SizedBox(height: 12),
-                    const Text(
+                    Text(
                       '安全、稳定、便捷的网络连接体验',
                       style: TextStyle(
                         fontSize: 14,
