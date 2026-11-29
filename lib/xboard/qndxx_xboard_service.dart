@@ -718,10 +718,13 @@ class QndxxXboardService {
         for (final entry in nativeUri.queryParameters.entries) {
           query.putIfAbsent(entry.key, () => entry.value);
         }
-        final mirroredUri = baseUri.replace(
+        final mirroredUri = Uri(
+          scheme: baseUri.scheme,
+          userInfo: baseUri.userInfo.isEmpty ? null : baseUri.userInfo,
+          host: baseUri.host,
+          port: baseUri.hasPort ? baseUri.port : null,
           path: path,
           queryParameters: query.isEmpty ? null : query,
-          fragment: '',
         );
         candidates.add(
           _SubscriptionCandidate(
