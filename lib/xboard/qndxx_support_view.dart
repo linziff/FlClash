@@ -25,7 +25,6 @@ class _QndxxSupportViewState extends State<QndxxSupportView> {
     final brightness = context.colorScheme.brightness;
     final dark = brightness == Brightness.dark;
     final theme = dark ? 'dark' : 'light';
-    final background = dark ? '#151922' : '#ffffff';
     try {
       await controller.evaluateJavascript(
         source: """
