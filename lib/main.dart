@@ -76,7 +76,7 @@ class _QndxxBootstrapGateState extends State<_QndxxBootstrapGate> {
 
       // Let the branded entrance animation finish, but do not hold the
       // startup screen for several extra seconds on fast desktop machines.
-      const minimumSplashDuration = Duration(milliseconds: 1100);
+      const minimumSplashDuration = Duration(milliseconds: 2600);
       final elapsed = DateTime.now().difference(_startedAt);
       if (elapsed < minimumSplashDuration) {
         await Future<void>.delayed(minimumSplashDuration - elapsed);
