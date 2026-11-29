@@ -184,9 +184,9 @@ class _QndxxMyViewState extends ConsumerState<QndxxMyView> {
               if (!dialogContext.mounted) return;
               Navigator.pop(dialogContext);
               if (mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('邀请链接已复制')),
-                );
+                ScaffoldMessenger.of(
+                  context,
+                ).showSnackBar(const SnackBar(content: Text('邀请链接已复制')));
               }
             },
             child: const Text('复制链接'),
@@ -201,9 +201,9 @@ class _QndxxMyViewState extends ConsumerState<QndxxMyView> {
       final url = _inviteUrl(code);
       await Clipboard.setData(ClipboardData(text: url));
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('邀请链接已复制')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('邀请链接已复制')));
     } catch (error) {
       if (mounted) setState(() => _error = '复制邀请链接失败：$error');
     }
