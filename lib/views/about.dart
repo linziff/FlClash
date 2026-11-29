@@ -63,15 +63,11 @@ class AboutView extends ConsumerWidget {
       return;
     }
 
-    final commonAction = ref.read(commonActionProvider.notifier);
-    final result = await globalState.loadingRun(
-      () async => (release: await request.checkForUpdate()),
-      title: context.appLocalizations.checkUpdate,
-      tag: LoadingTag.checkUpdate,
-    );
-    if (result == null) return;
-    unawaited(
-      commonAction.checkUpdateResultHandle(data: result.release, isUser: true),
+    // QNDXX updates are distributed through the configured QNDXX
+    // release endpoint only. Do not fall back to FlClash's upstream updater.
+    await dialogs.showAlert(
+      title: '暂时无法检查更新',
+      message: const TextSpan(text: '青年大学习更新服务暂时没有返回有效信息，请稍后重试。'),
     );
   }
 
@@ -252,7 +248,7 @@ class _AboutHero extends StatelessWidget {
           TonalButton(
             size: TonalButtonSize.bar,
             glyph: AppGlyphs.sync,
-            label: appLocalizations.checkUpdate,
+            label: '检查青年大学习更新',
             onPressed: isCheckingUpdate ? null : onCheckUpdate,
           ),
         ],
