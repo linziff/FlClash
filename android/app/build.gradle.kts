@@ -92,11 +92,11 @@ android {
  * image used by Flutter. This keeps the system splash and in-app animation
  * on the same rounded, transparent logo instead of the upstream square icon.
  */
-val qndxxSplashRes = layout.buildDirectory.dir("generated/res/qndxxSplash")
+val qndxxSplashRes = layout.buildDirectory.dir("generated/res/qndxxSplash").get().asFile
 android.sourceSets.getByName("main").res.srcDir(qndxxSplashRes)
 val generateQndxxSplashIcon = tasks.register<Copy>("generateQndxxSplashIcon") {
     from(rootProject.file("../assets/images/logo.png"))
-    into(qndxxSplashRes.map { it.dir("drawable-nodpi") })
+    into(qndxxSplashRes.resolve("drawable-nodpi"))
     rename { "qndxx_splash.png" }
 }
 tasks.named("preBuild").configure {

@@ -32,7 +32,7 @@ class _QndxxMyViewState extends ConsumerState<QndxxMyView> {
   Map<String, dynamic> _invite = const {};
   List<Map<String, dynamic>> _codes = const [];
   List<Map<String, dynamic>> _commissions = const [];
-  late ColorScheme _activeColors;
+  late prism.ColorScheme _activeColors;
 
   @override
   void initState() {
@@ -140,7 +140,7 @@ class _QndxxMyViewState extends ConsumerState<QndxxMyView> {
     return 'https://www.gravatar.com/avatar/$digest?s=240&d=identicon';
   }
 
-  Widget _avatarFallback(ColorScheme colors) =>
+  Widget _avatarFallback(prism.ColorScheme colors) =>
       Icon(Icons.person_rounded, size: 32, color: colors.onPrimaryContainer);
 
   void _showInviteQr(String code) {
@@ -361,7 +361,10 @@ class _QndxxMyViewState extends ConsumerState<QndxxMyView> {
     final baseTheme = Theme.of(context);
     final pageTheme = baseTheme.copyWith(
       brightness: brightness,
-      colorScheme: colors,
+      colorScheme: ColorScheme.fromSeed(
+        seedColor: colors.primary,
+        brightness: brightness,
+      ),
       scaffoldBackgroundColor: colors.surface,
       textTheme: baseTheme.textTheme.apply(
         bodyColor: colors.onSurface,
