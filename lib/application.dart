@@ -66,6 +66,7 @@ class ApplicationState extends ConsumerState<Application> {
   Timer? _autoUpdateProfilesTaskTimer;
   bool _preHasVpn = false;
   bool _showStartupCover = true;
+  final DateTime _startupCoverStartedAt = DateTime.now();
   // Windows can only watch SIGINT and SIGHUP.
   final _terminateSignals = system.isDesktop && !system.isWindows
       ? ProcessSignal.sigterm.watch()
@@ -121,7 +122,13 @@ class ApplicationState extends ConsumerState<Application> {
     });
   }
 
-  void _dismissStartupCover() {
+  Future<void> _dismissStartupCover() async {
+    if (!mounted || !_showStartupCover) return;
+    const minimumDuration = Duration(milliseconds: 2500);
+    final elapsed = DateTime.now().difference(_startupCoverStartedAt);
+    if (elapsed < minimumDuration) {
+      await Future<void>.delayed(minimumDuration - elapsed);
+    }
     if (!mounted || !_showStartupCover) return;
     setState(() => _showStartupCover = false);
   }
@@ -158,13 +165,18 @@ class ApplicationState extends ConsumerState<Application> {
     }
     // Reveal the login form in the same frame that its route is pushed;
     // never expose the dashboard between startup and mandatory sign-in.
-    _dismissStartupCover();
-    await Navigator.of(globalState.navigatorKey.currentContext!).push<void>(
+    final loginRoute = Navigator.of(
+      globalState.navigatorKey.currentContext!,
+    ).push<void>(
       MaterialPageRoute<void>(
         fullscreenDialog: false,
         builder: (_) => const QndxxLoginDialog(mandatory: true),
       ),
     );
+    // Keep the branded cover over the login route until the minimum entrance
+    // animation duration has elapsed, then reveal the login form.
+    await _dismissStartupCover();
+    await loginRoute;
   }
 
   void _initLink() {
