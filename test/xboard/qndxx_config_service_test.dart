@@ -59,18 +59,15 @@ void main() {
       'https://node.qndxx.uk',
     ];
     final candidates = QndxxXboardService.instance
-        .subscriptionCandidateUrlsForTest(
-          nativeUrl,
-          [
-            for (final domain in domains)
-              {
-                'url': domain,
-                'description': domain,
-                'method': 'GET',
-                'requiresToken': true,
-              },
-          ],
-        );
+        .subscriptionCandidateUrlsForTest(nativeUrl, [
+          for (final domain in domains)
+            {
+              'url': domain,
+              'description': domain,
+              'method': 'GET',
+              'requiresToken': true,
+            },
+        ]);
 
     expect(candidates, hasLength(11));
     for (final domain in domains) {
