@@ -3,7 +3,7 @@ import 'package:fl_clash/widgets/widgets.dart'
     hide PopupMenuItem, OutlinedButton, IconButton;
 import 'package:flutter/widgets.dart';
 import 'package:flutter/material.dart'
-    show Icon, IconButton, Icons, MenuAnchor, MenuItemButton, OutlinedButton;
+    show Icon, IconButton, Icons, MenuAnchor, MenuItemButton, MenuStyle, OutlinedButton, WidgetStatePropertyAll;
 
 import 'qndxx_xboard_service.dart';
 
@@ -174,9 +174,19 @@ class _QndxxRegisterDialogState extends State<QndxxRegisterDialog> {
                 // the custom auth dialog on Windows and Android.
                 width: 156,
                 child: MenuAnchor(
+                  style: MenuStyle(
+                    backgroundColor: WidgetStatePropertyAll(
+                      context.colorScheme.surfaceContainerHigh,
+                    ),
+                  ),
                   menuChildren: [
                     for (final domain in _emailDomains)
                       MenuItemButton(
+                        style: ButtonStyle(
+                          foregroundColor: WidgetStatePropertyAll(
+                            context.colorScheme.onSurface,
+                          ),
+                        ),
                         leadingIcon: const Icon(
                           Icons.alternate_email_rounded,
                           size: 18,
@@ -195,6 +205,7 @@ class _QndxxRegisterDialogState extends State<QndxxRegisterDialog> {
                                 ? controller.close()
                                 : controller.open(),
                       style: OutlinedButton.styleFrom(
+                        foregroundColor: context.colorScheme.onSurface,
                         minimumSize: const Size.fromHeight(56),
                         padding: const EdgeInsets.symmetric(horizontal: 10),
                         shape: RoundedRectangleBorder(
