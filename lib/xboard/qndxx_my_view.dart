@@ -233,14 +233,27 @@ class _QndxxMyViewState extends ConsumerState<QndxxMyView> {
     );
     if (ok != true || !mounted) return;
     setState(() => _loggingOut = true);
+
+    String? cleanupWarning;
     try {
       final boundProfileId = await _service.boundProfileId;
-      await QndxxRemoteStatusService.instance.stop();
+      // These background tasks are best-effort and must not block sign-out.
+      try {
+        await QndxxRemoteStatusService.instance.stop();
+      } catch (_) {}
       await _service.logout().timeout(const Duration(seconds: 8));
+
       if (boundProfileId != null &&
           ref.read(profilesProvider).getProfile(boundProfileId) != null) {
-        await ref.read(profilesActionProvider.notifier).deleteProfile(boundProfileId);
+        try {
+          await ref.read(profilesActionProvider.notifier).deleteProfile(
+            boundProfileId,
+          );
+        } catch (error) {
+          cleanupWarning = '账号已退出，但节点订阅清理失败：$error';
+        }
       }
+
       if (!mounted) return;
       setState(() {
         _signedIn = false;
@@ -249,15 +262,22 @@ class _QndxxMyViewState extends ConsumerState<QndxxMyView> {
         _invite = const {};
         _codes = const [];
         _commissions = const [];
-        _error = null;
+        _error = cleanupWarning;
       });
+
+      // Always present the first-launch mandatory sign-in screen after logout.
       await navigator.push<void>(
         MaterialPageRoute<void>(
           fullscreenDialog: false,
           builder: (_) => const QndxxLoginDialog(mandatory: true),
         ),
       );
-      if (mounted) await _refresh();
+      if (mounted) {
+        if (cleanupWarning != null) {
+          dialogs.showBanner(cleanupWarning, level: BannerLevel.warning);
+        }
+        await _refresh();
+      }
     } catch (error) {
       if (mounted) {
         setState(() => _error = '退出登录失败：$error');
