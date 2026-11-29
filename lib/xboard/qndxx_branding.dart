@@ -57,8 +57,10 @@ class _QndxxStartupSplashState extends State<QndxxStartupSplash> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colorScheme;
+    final config = QndxxConfigService.instance;
     return ColoredBox(
-      color: const Color(0xFFF5F7FB),
+      color: colors.surface,
       child: SafeArea(
         child: Center(
           child: AnimatedOpacity(
@@ -81,17 +83,31 @@ class _QndxxStartupSplashState extends State<QndxxStartupSplash> {
                       style: TextStyle(
                         fontSize: 28,
                         fontWeight: FontWeight.w800,
-                        color: Color(0xFF202938),
+                        color: colors.onSurface,
                         decoration: TextDecoration.none,
                       ),
                       textAlign: TextAlign.center,
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 12),
+                    ValueListenableBuilder<int>(
+                      valueListenable: config.configRevision,
+                      builder: (context, _, _) => Text(
+                        config.appWebsite,
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: colors.primary,
+                          decoration: TextDecoration.none,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
                     const Text(
                       '安全、稳定、便捷的网络连接体验',
                       style: TextStyle(
                         fontSize: 14,
-                        color: Color(0xFF687386),
+                        color: colors.onSurfaceVariant,
                         decoration: TextDecoration.none,
                       ),
                       textAlign: TextAlign.center,
@@ -102,16 +118,7 @@ class _QndxxStartupSplashState extends State<QndxxStartupSplash> {
                       height: 26,
                       child: ActivityIndicator(),
                     ),
-                    const SizedBox(height: 16),
-                    Text(
-                      QndxxConfigService.instance.appWebsite,
-                      style: const TextStyle(
-                        fontSize: 13,
-                        color: Color(0xFF687386),
-                        decoration: TextDecoration.none,
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
+
                   ],
                 ),
               ),
