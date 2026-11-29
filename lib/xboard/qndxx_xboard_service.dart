@@ -73,6 +73,21 @@ class QndxxXboardService {
   String? _panelUrl;
   String? _email;
 
+  /// Builds the same hash-router registration URL used by the XBoard web app.
+  /// _panelUrl is the exact panel selected from the remote config at login.
+  String buildInviteUrl(String code) {
+    final normalizedCode = code.trim();
+    if (normalizedCode.isEmpty) {
+      throw ArgumentError('邀请码不能为空');
+    }
+    final panel = _panelUrl;
+    if (panel == null || panel.trim().isEmpty) {
+      throw StateError('未能读取远程配置中的面板登录地址，请重新登录');
+    }
+    final baseUrl = _normalizeBaseUrl(panel);
+    return '$baseUrl/#/register?code=${Uri.encodeQueryComponent(normalizedCode)}';
+  }
+
   String _normalizeBaseUrl(String value) {
     final uri = Uri.parse(value.trim());
     if (!uri.hasScheme ||

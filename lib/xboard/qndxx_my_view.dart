@@ -118,8 +118,7 @@ class _QndxxMyViewState extends ConsumerState<QndxxMyView> {
     return '${(value / (1024 * 1024 * 1024)).toStringAsFixed(2)} GB';
   }
 
-  String _inviteUrl(String code) =>
-      'https://toufq.com/?code=${Uri.encodeComponent(code)}';
+  String _inviteUrl(String code) => _service.buildInviteUrl(code);
 
   String? get _avatarUrl {
     final accountAvatar =
@@ -145,8 +144,17 @@ class _QndxxMyViewState extends ConsumerState<QndxxMyView> {
 
   void _showInviteQr(String code) {
     final normalizedCode = code.trim();
-    if (normalizedCode.isEmpty) return;
-    final url = _inviteUrl(normalizedCode);
+    if (normalizedCode.isEmpty) {
+      setState(() => _error = '邀请码为空，无法生成二维码');
+      return;
+    }
+    late final String url;
+    try {
+      url = _inviteUrl(normalizedCode);
+    } catch (error) {
+      setState(() => _error = '无法生成邀请二维码：$error');
+      return;
+    }
     showDialog<void>(
       context: context,
       useRootNavigator: true,
@@ -155,7 +163,12 @@ class _QndxxMyViewState extends ConsumerState<QndxxMyView> {
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            QrImageView(data: url, size: 220, backgroundColor: Colors.white),
+            QrImageView(
+              data: url,
+              size: 220,
+              backgroundColor: Colors.white,
+              semanticsLabel: 'QNDXX 邀请二维码',
+            ),
             const SizedBox(height: 12),
             SelectableText(url, textAlign: TextAlign.center),
           ],
@@ -166,12 +179,34 @@ class _QndxxMyViewState extends ConsumerState<QndxxMyView> {
             child: const Text('关闭'),
           ),
           FilledButton.tonal(
-            onPressed: () => Clipboard.setData(ClipboardData(text: url)),
+            onPressed: () async {
+              await Clipboard.setData(ClipboardData(text: url));
+              if (!dialogContext.mounted) return;
+              Navigator.pop(dialogContext);
+              if (mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('邀请链接已复制')),
+                );
+              }
+            },
             child: const Text('复制链接'),
           ),
         ],
       ),
     );
+  }
+
+  Future<void> _copyInviteUrl(String code) async {
+    try {
+      final url = _inviteUrl(code);
+      await Clipboard.setData(ClipboardData(text: url));
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('邀请链接已复制')),
+      );
+    } catch (error) {
+      if (mounted) setState(() => _error = '复制邀请链接失败：$error');
+    }
   }
 
   Future<void> _login() async {
@@ -525,11 +560,8 @@ class _QndxxMyViewState extends ConsumerState<QndxxMyView> {
                         IconButton(
                           tooltip: '复制邀请链接',
                           icon: const Icon(Icons.copy),
-                          onPressed: () => Clipboard.setData(
-                            ClipboardData(
-                              text: _inviteUrl(_text(code['code'], '')),
-                            ),
-                          ),
+                          onPressed: () =>
+                              _copyInviteUrl(_text(code['code'], '')),
                         ),
                       ],
                     ),
