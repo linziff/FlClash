@@ -825,13 +825,14 @@ class QndxxXboardService {
             );
             for (var other = 0; other < cancelTokens.length; other++) {
               if (other != index && !cancelTokens[other].isCancelled) {
-                cancelTokens[other].cancel('A faster valid subscription host won');
+                cancelTokens[other].cancel(
+                  'A faster valid subscription host won',
+                );
               }
             }
           }
         } catch (error) {
-          if (error is! DioException ||
-              error.type != DioExceptionType.cancel) {
+          if (error is! DioException || error.type != DioExceptionType.cancel) {
             lastError = error;
           }
         } finally {

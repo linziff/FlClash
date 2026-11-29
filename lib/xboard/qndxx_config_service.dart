@@ -16,8 +16,7 @@ class QndxxConfigService {
 
   static const assetPath = 'assets/config/xboard.config.yaml';
   static const provider = 'QNDXX';
-  static const remoteConfigUrl =
-      'https://workers.qndxx.uk/config';
+  static const remoteConfigUrl = 'https://workers.qndxx.uk/config';
   static const _remoteCacheKey = 'qndxx.xboard.remote_config.v1';
 
   final Dio _dio = Dio(
