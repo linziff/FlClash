@@ -5,6 +5,7 @@ import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/xboard/qndxx_config_service.dart';
 import 'package:fl_clash/xboard/qndxx_login_dialog.dart';
+import 'package:fl_clash/xboard/qndxx_remote_status_service.dart';
 import 'package:fl_clash/xboard/qndxx_xboard_service.dart';
 import 'package:fl_clash/ui/scaffold/scaffold.dart' as qndxx_ui;
 import 'package:flutter/material.dart';
@@ -79,19 +80,20 @@ class _QndxxMyViewState extends ConsumerState<QndxxMyView> {
       ]);
       var invite = results[1] as Map<String, dynamic>;
       var rawCodes = invite['codes'];
-      // Match Orange: create a code when none exists, then fetch panel data.
       if (rawCodes is! List || rawCodes.isEmpty) {
         try {
-          await _service.generateInviteCode().timeout(
+          final generatedCode = await _service.generateInviteCode().timeout(
             const Duration(seconds: 12),
           );
           invite = await _service.getInviteInfo().timeout(
             const Duration(seconds: 12),
           );
           rawCodes = invite['codes'];
-        } catch (_) {
-          // Keep the account page usable if the panel cannot create a code.
-        }
+          if ((rawCodes is! List || rawCodes.isEmpty) &&
+              generatedCode.trim().isNotEmpty) {
+            rawCodes = [{'code': generatedCode.trim()}];
+          }
+        } catch (_) {}
       }
       if (!mounted) return;
       setState(() {
@@ -174,77 +176,9 @@ class _QndxxMyViewState extends ConsumerState<QndxxMyView> {
   Widget _avatarFallback(prism.ColorScheme colors) =>
       Icon(Icons.person_rounded, size: 32, color: colors.onPrimaryContainer);
 
-  void _showInviteQr(String code) {
-    final normalizedCode = code.trim();
-    if (normalizedCode.isEmpty) {
-      setState(() => _error = '邀请码为空，无法生成二维码');
-      return;
-    }
-    late final String url;
-    try {
-      url = _inviteUrl(normalizedCode);
-    } catch (error) {
-      setState(() => _error = '无法生成邀请二维码：$error');
-      return;
-    }
-    showDialog<void>(
-      context: context,
-      useRootNavigator: true,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('邀请二维码'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 252,
-              height: 252,
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFE5E7EB)),
-              ),
-              child: QrImageView(
-                data: url,
-                version: QrVersions.auto,
-                size: 220,
-                backgroundColor: Colors.white,
-                errorCorrectionLevel: QrErrorCorrectLevel.M,
-                eyeStyle: const QrEyeStyle(
-                  eyeShape: QrEyeShape.square,
-                  color: Colors.black,
-                ),
-                dataModuleStyle: const QrDataModuleStyle(
-                  dataModuleShape: QrDataModuleShape.square,
-                  color: Colors.black,
-                ),
-                semanticsLabel: 'QNDXX 邀请二维码',
-              ),
-            ),
-            const SizedBox(height: 12),
-            SelectableText(url, textAlign: TextAlign.center),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('关闭'),
-          ),
-          FilledButton.tonal(
-            onPressed: () async {
-              await Clipboard.setData(ClipboardData(text: url));
-              if (!dialogContext.mounted) return;
-              Navigator.pop(dialogContext);
-              if (mounted) {
-                dialogs.showBanner('邀请链接已复制', level: BannerLevel.success);
-              }
-            },
-            child: const Text('复制链接'),
-          ),
-        ],
-      ),
-    );
-  }
+  String get _latestInviteCode => _codes.isEmpty
+      ? ''
+      : _text(_codes.first['code'], '');
 
   Future<void> _copyInviteUrl(String code) async {
     try {
@@ -282,7 +216,9 @@ class _QndxxMyViewState extends ConsumerState<QndxxMyView> {
       barrierDismissible: false,
       builder: (dialogContext) => AlertDialog(
         title: const Text('退出登录'),
-        content: const Text('退出后会清除本设备保存的登录凭据，不会删除本地订阅配置。'),
+        content: const Text(
+          '确定退出吗？退出后将清除本设备保存的登录信息，并删除当前 QNDXX 节点订阅；再次使用需要重新登录并导入订阅。',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
@@ -290,46 +226,45 @@ class _QndxxMyViewState extends ConsumerState<QndxxMyView> {
           ),
           FilledButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('退出'),
+            child: const Text('确定退出'),
           ),
         ],
       ),
     );
     if (ok != true || !mounted) return;
     setState(() => _loggingOut = true);
-    dialogs.showBanner('正在退出登录…', level: BannerLevel.info);
     try {
+      final boundProfileId = await _service.boundProfileId;
+      await QndxxRemoteStatusService.instance.stop();
       await _service.logout().timeout(const Duration(seconds: 8));
+      if (boundProfileId != null &&
+          ref.read(profilesProvider).getProfile(boundProfileId) != null) {
+        await ref.read(profilesActionProvider.notifier).deleteProfile(boundProfileId);
+      }
+      if (!mounted) return;
+      setState(() {
+        _signedIn = false;
+        _account = const {};
+        _subscription = const {};
+        _invite = const {};
+        _codes = const [];
+        _commissions = const [];
+        _error = null;
+      });
+      await navigator.push<void>(
+        MaterialPageRoute<void>(
+          fullscreenDialog: false,
+          builder: (_) => const QndxxLoginDialog(mandatory: true),
+        ),
+      );
+      if (mounted) await _refresh();
     } catch (error) {
       if (mounted) {
-        setState(() => _loggingOut = false);
+        setState(() => _error = '退出登录失败：$error');
         dialogs.showBanner('退出登录失败：$error', level: BannerLevel.error);
       }
-      return;
-    }
-    if (!mounted) return;
-    setState(() {
-      _signedIn = false;
-      _account = const {};
-      _subscription = const {};
-      _invite = const {};
-      _codes = const [];
-      _commissions = const [];
-    });
-
-    // Logging out must return to the same mandatory sign-in screen used on
-    // first launch, rather than leaving the user on an empty account tab.
-    await navigator.push<void>(
-      MaterialPageRoute<void>(
-        fullscreenDialog: false,
-        builder: (_) => const QndxxLoginDialog(mandatory: true),
-      ),
-    );
-
-    // The login route only returns after a successful authentication.
-    if (mounted) {
-      setState(() => _loggingOut = false);
-      await _refresh();
+    } finally {
+      if (mounted) setState(() => _loggingOut = false);
     }
   }
 
@@ -392,14 +327,6 @@ class _QndxxMyViewState extends ConsumerState<QndxxMyView> {
     }
   }
 
-  Future<void> _makeInvite() async {
-    try {
-      await _service.generateInviteCode();
-      if (mounted) await _refresh();
-    } catch (error) {
-      if (mounted) setState(() => _error = error.toString());
-    }
-  }
 
   Widget _section(String title, IconData icon, List<Widget> children) {
     final colors = _activeColors;
@@ -463,23 +390,6 @@ class _QndxxMyViewState extends ConsumerState<QndxxMyView> {
     final brightness = ref.watch(currentBrightnessProvider);
     final colors = ref.watch(genColorSchemeProvider(brightness));
     _activeColors = colors;
-    final baseTheme = Theme.of(context);
-    final pageTheme = baseTheme.copyWith(
-      brightness: brightness,
-      colorScheme: ColorScheme.fromSeed(
-        seedColor: colors.primary,
-        brightness: brightness,
-      ),
-      scaffoldBackgroundColor: colors.surface,
-      textTheme: baseTheme.textTheme.apply(
-        bodyColor: colors.onSurface,
-        displayColor: colors.onSurface,
-      ),
-      primaryTextTheme: baseTheme.primaryTextTheme.apply(
-        bodyColor: colors.onPrimary,
-        displayColor: colors.onPrimary,
-      ),
-    );
     final plan = _subscription['plan'];
     final planName = plan is Map ? plan['name'] : _subscription['plan_name'];
     final stat = _invite['stat'];
@@ -491,9 +401,7 @@ class _QndxxMyViewState extends ConsumerState<QndxxMyView> {
         ? _money(stat[4])
         : '¥0.00';
 
-    return Theme(
-      data: pageTheme,
-      child: qndxx_ui.Scaffold(
+    return qndxx_ui.Scaffold(
         title: '我的',
         backgroundColor: colors.surface,
         actions: [
@@ -507,7 +415,7 @@ class _QndxxMyViewState extends ConsumerState<QndxxMyView> {
           key: const PageStorageKey<String>('qndxx-my-page-v2'),
           padding: EdgeInsets.fromLTRB(
             16,
-            context.sectionsTopPadding,
+            12,
             16,
             96 +
                 MediaQuery.paddingOf(context).bottom +
@@ -542,52 +450,53 @@ class _QndxxMyViewState extends ConsumerState<QndxxMyView> {
                 label: const Text('登录账号'),
               ),
             ] else ...[
-              _section('账户信息', Icons.person_outline_rounded, [
-                Row(
-                  children: [
-                    CircleAvatar(
-                      radius: 30,
-                      backgroundColor: colors.primaryContainer,
-                      child: _avatarUrl == null
-                          ? _avatarFallback(colors)
-                          : ClipOval(
-                              child: Image.network(
-                                _avatarUrl!,
-                                width: 60,
-                                height: 60,
-                                fit: BoxFit.cover,
-                                errorBuilder: (_, __, ___) =>
-                                    _avatarFallback(colors),
-                                loadingBuilder: (context, child, progress) =>
-                                    progress == null
-                                    ? child
-                                    : _avatarFallback(colors),
+              Card(
+                margin: const EdgeInsets.only(bottom: 12),
+                color: colors.primaryContainer,
+                elevation: 0,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
+                  child: Row(
+                    children: [
+                      CircleAvatar(
+                        radius: 28,
+                        backgroundColor: colors.surface,
+                        child: _avatarUrl == null
+                            ? _avatarFallback(colors)
+                            : ClipOval(
+                                child: Image.network(
+                                  _avatarUrl!,
+                                  width: 56,
+                                  height: 56,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (_, __, ___) => _avatarFallback(colors),
+                                  loadingBuilder: (context, child, progress) =>
+                                      progress == null ? child : _avatarFallback(colors),
+                                ),
                               ),
-                            ),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text('登录账号', style: TextStyle(fontSize: 12)),
-                          const SizedBox(height: 4),
-                          Text(
-                            _text(_account['email'] ?? _account['username']),
-                            maxLines: 1,
-                            softWrap: false,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ],
                       ),
-                    ),
-                  ],
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('账号已登录', style: TextStyle(color: colors.onPrimaryContainer, fontSize: 12)),
+                            const SizedBox(height: 5),
+                            Text(
+                              _text(_account['email'] ?? _account['username']),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(color: colors.onPrimaryContainer, fontSize: 16, fontWeight: FontWeight.w700),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Icon(Icons.verified_rounded, color: colors.onPrimaryContainer),
+                    ],
+                  ),
                 ),
-                const Divider(height: 24),
+              ),
+              _section('账户信息', Icons.person_outline_rounded, [
                 _value('当前套餐', _text(planName, '暂未订阅')),
                 _value(
                   '到期时间',
@@ -603,40 +512,46 @@ class _QndxxMyViewState extends ConsumerState<QndxxMyView> {
                 _value('已邀请人数', invited),
                 _value('累计佣金', commission),
                 _value('可用佣金', available),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: FilledButton.tonalIcon(
-                    onPressed: _loading ? null : _makeInvite,
-                    icon: const Icon(Icons.add_link),
-                    label: const Text('生成邀请码'),
-                  ),
-                ),
-                for (final code in _codes)
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(_text(code['code'], '邀请码')),
-                    subtitle: Text(
-                      '访问次数：${_text(code['pv'], '0')} · ${code['status'] == true ? '有效' : '停用'}',
-                    ),
-                    trailing: Wrap(
-                      spacing: 2,
-                      children: [
-                        IconButton(
-                          tooltip: '查看邀请二维码',
-                          icon: const Icon(Icons.qr_code_2_rounded),
-                          onPressed: () =>
-                              _showInviteQr(_text(code['code'], '')),
-                        ),
-                        IconButton(
-                          tooltip: '复制邀请链接',
-                          icon: const Icon(Icons.copy),
-                          onPressed: () =>
-                              _copyInviteUrl(_text(code['code'], '')),
-                        ),
-                      ],
+                if (_latestInviteCode.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Center(
+                    child: Container(
+                      width: 244,
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(color: const Color(0xFFE5E7EB)),
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          QrImageView(
+                            data: _inviteUrl(_latestInviteCode),
+                            version: QrVersions.auto,
+                            size: 208,
+                            backgroundColor: Colors.white,
+                            errorCorrectionLevel: QrErrorCorrectLevel.H,
+                            semanticsLabel: '最新邀请二维码',
+                          ),
+                          const SizedBox(height: 10),
+                          const Text('扫码注册，自动填写邀请码', style: TextStyle(color: Color(0xFF374151), fontSize: 12)),
+                        ],
+                      ),
                     ),
                   ),
-                if (_codes.isEmpty) const Text('暂无邀请码'),
+                  const SizedBox(height: 10),
+                  Center(
+                    child: SelectableText('邀请码：$_latestInviteCode', textAlign: TextAlign.center),
+                  ),
+                  const SizedBox(height: 8),
+                  OutlinedButton.icon(
+                    onPressed: _loading ? null : () => _copyInviteUrl(_latestInviteCode),
+                    icon: const Icon(Icons.copy_rounded),
+                    label: const Text('复制邀请链接'),
+                  ),
+                ] else
+                  const Text('暂无可用邀请码，刷新账户数据后会自动获取'),
                 const Divider(),
                 for (final item in _commissions.take(10))
                   ListTile(
@@ -711,7 +626,6 @@ class _QndxxMyViewState extends ConsumerState<QndxxMyView> {
             ],
           ],
         ),
-      ),
     );
   }
 }
