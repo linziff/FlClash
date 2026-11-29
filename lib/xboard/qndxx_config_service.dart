@@ -308,6 +308,11 @@ class QndxxConfigService {
           response.statusCode! >= 400) {
         return null;
       }
+      final body = response.data;
+      final decoded = body is String ? jsonDecode(body) : body;
+      if (decoded is! Map || decoded['data'] is! Map) {
+        return null;
+      }
       stopwatch.stop();
       return (url: url, latency: stopwatch.elapsed);
     } catch (_) {
