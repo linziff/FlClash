@@ -13,7 +13,20 @@ import 'package:crypto/crypto.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:prism_ui/prism_ui.dart' hide AlertDialog, Card, ColorScheme, Divider, FilledButton, IconButton, InputDecoration, LinearProgressIndicator, OutlinedButton, TextButton, TextField, Theme;
+import 'package:prism_ui/prism_ui.dart'
+    hide
+        AlertDialog,
+        Card,
+        ColorScheme,
+        Divider,
+        FilledButton,
+        IconButton,
+        InputDecoration,
+        LinearProgressIndicator,
+        OutlinedButton,
+        TextButton,
+        TextField,
+        Theme;
 import 'package:prism_ui/theme_data.dart' as prism;
 
 /// Fresh, self-contained implementation of the QNDXX account tab.
