@@ -52,6 +52,7 @@ class _QndxxBootstrapGate extends StatefulWidget {
 class _QndxxBootstrapGateState extends State<_QndxxBootstrapGate> {
   Widget? _application;
   final DateTime _startedAt = DateTime.now();
+  Future<bool>? _remoteConfigRefresh;
 
   @override
   void initState() {
@@ -67,6 +68,9 @@ class _QndxxBootstrapGateState extends State<_QndxxBootstrapGate> {
         );
       }
       await QndxxConfigService.instance.initialize(refreshRemote: false);
+      // Fetch branding while the splash is visible; cached/local values remain
+      // available immediately if the network is slow or offline.
+      _remoteConfigRefresh = QndxxConfigService.instance.refresh();
       await RustLib.init();
       final version = await system.init();
       final container = await bootstrap.init(version);
@@ -88,7 +92,7 @@ class _QndxxBootstrapGateState extends State<_QndxxBootstrapGate> {
           child: const Application(),
         );
       });
-      unawaited(_refreshQndxxServices());
+      unawaited(_refreshQndxxServices(_remoteConfigRefresh));
     } catch (error, stack) {
       if (!mounted) return;
       setState(() {
@@ -109,8 +113,8 @@ class _QndxxBootstrapGateState extends State<_QndxxBootstrapGate> {
   }
 }
 
-Future<void> _refreshQndxxServices() async {
-  await QndxxConfigService.instance.refresh();
+Future<void> _refreshQndxxServices(Future<bool>? configRefresh) async {
+  await (configRefresh ?? QndxxConfigService.instance.refresh());
   try {
     await QndxxRemoteStatusService.instance.startIfEnabled();
   } catch (_) {}
