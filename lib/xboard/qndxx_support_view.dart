@@ -63,7 +63,10 @@ class _QndxxSupportViewState extends State<QndxxSupportView> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return SafeArea(
+      top: true,
+      bottom: false,
+      child: Scaffold(
       resizeToAvoidBottomInset: true,
       title: '在线客服',
       backgroundColor: context.colorScheme.surface,
@@ -143,6 +146,6 @@ class _QndxxSupportViewState extends State<QndxxSupportView> {
             ),
         ],
       ),
-    );
+    ));
   }
 }

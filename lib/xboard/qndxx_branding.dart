@@ -15,7 +15,7 @@ class QndxxBrandLogo extends StatelessWidget {
     return ClipRRect(
       borderRadius: BorderRadius.circular(size * 0.23),
       child: Image.asset(
-        'assets/images/qndxx_app_icon.png',
+        'assets/images/logo.png',
         width: size,
         height: size,
         fit: BoxFit.contain,
@@ -82,13 +82,14 @@ class _QndxxStartupSplashState extends State<QndxxStartupSplash> {
                         fontSize: 28,
                         fontWeight: FontWeight.w800,
                         color: Color(0xFF202938),
+                        decoration: TextDecoration.none,
                       ),
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 10),
                     const Text(
                       '安全、稳定、便捷的网络连接体验',
-                      style: TextStyle(fontSize: 14, color: Color(0xFF687386)),
+                      style: TextStyle(fontSize: 14, color: Color(0xFF687386), decoration: TextDecoration.none),
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 30),
@@ -102,7 +103,7 @@ class _QndxxStartupSplashState extends State<QndxxStartupSplash> {
                       QndxxConfigService.instance.appWebsite,
                       style: const TextStyle(
                         fontSize: 13,
-                        color: Color(0xFF687386),
+                        color: Color(0xFF687386), decoration: TextDecoration.none,
                       ),
                       textAlign: TextAlign.center,
                     ),

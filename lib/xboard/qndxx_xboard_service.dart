@@ -534,15 +534,18 @@ class QndxxXboardService {
   }
 
   Future<void> logout() async {
-    try {
-      if (_token != null && _panelUrl != null) {
-        await _authorizedPost('/api/v1/passport/auth/logout', const {});
-      }
-    } catch (_) {
-      // Local logout must still succeed when the panel is unreachable.
-    }
+    // Start best-effort server revocation, but never wait for a slow panel
+    // before clearing credentials and returning to the mandatory login page.
+    final remoteLogout = _token != null && _panelUrl != null
+        ? _authorizedPost('/api/v1/passport/auth/logout', const {}).timeout(
+            const Duration(seconds: 3),
+          )
+        : null;
     await _clearLocalSession();
     sessionRevision.value++;
+    if (remoteLogout != null) {
+      unawaited(remoteLogout.then<void>((_) {}, onError: (_) {}));
+    }
   }
 
   Future<Response<Object?>> _authorizedGet(String path) async {

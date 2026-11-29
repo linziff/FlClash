@@ -29,7 +29,7 @@ class QndxxBootstrapSplash extends StatelessWidget {
                   borderRadius: BorderRadius.circular(26),
                   clipBehavior: Clip.antiAliasWithSaveLayer,
                   child: Image.asset(
-                    'assets/images/qndxx_app_icon.png',
+                    'assets/images/logo.png',
                     width: 112,
                     height: 112,
                     fit: BoxFit.contain,
@@ -48,6 +48,7 @@ class QndxxBootstrapSplash extends StatelessWidget {
                     fontSize: 27,
                     fontWeight: FontWeight.w800,
                     color: Color(0xFF202938),
+                    decoration: TextDecoration.none,
                   ),
                 ),
                 const SizedBox(height: 10),

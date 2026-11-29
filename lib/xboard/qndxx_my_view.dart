@@ -32,6 +32,7 @@ class _QndxxMyViewState extends ConsumerState<QndxxMyView> {
   Map<String, dynamic> _invite = const {};
   List<Map<String, dynamic>> _codes = const [];
   List<Map<String, dynamic>> _commissions = const [];
+  late ColorScheme _activeColors;
 
   @override
   void initState() {
@@ -296,7 +297,7 @@ class _QndxxMyViewState extends ConsumerState<QndxxMyView> {
   }
 
   Widget _section(String title, IconData icon, List<Widget> children) {
-    final colors = Theme.of(context).colorScheme;
+    final colors = _activeColors;
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       elevation: 0,
@@ -335,7 +336,7 @@ class _QndxxMyViewState extends ConsumerState<QndxxMyView> {
           child: Text(
             label,
             style: TextStyle(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
+              color: _activeColors.onSurfaceVariant,
             ),
           ),
         ),
@@ -353,9 +354,19 @@ class _QndxxMyViewState extends ConsumerState<QndxxMyView> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
     final themeMode = ref.watch(
       themeSettingProvider.select((s) => s.themeMode),
+    );
+    final brightness = switch (themeMode) {
+      prism.ThemeMode.dark => Brightness.dark,
+      prism.ThemeMode.light => Brightness.light,
+      _ => MediaQuery.platformBrightnessOf(context),
+    };
+    final colors = ref.watch(genColorSchemeProvider(brightness));
+    _activeColors = colors;
+    final pageTheme = Theme.of(context).copyWith(
+      brightness: brightness,
+      colorScheme: colors,
     );
     final plan = _subscription['plan'];
     final planName = plan is Map ? plan['name'] : _subscription['plan_name'];
@@ -368,7 +379,9 @@ class _QndxxMyViewState extends ConsumerState<QndxxMyView> {
         ? _money(stat[4])
         : '¥0.00';
 
-    return qndxx_ui.Scaffold(
+    return Theme(
+      data: pageTheme,
+      child: qndxx_ui.Scaffold(
       title: '我的',
       backgroundColor: colors.surface,
       actions: [
@@ -382,7 +395,7 @@ class _QndxxMyViewState extends ConsumerState<QndxxMyView> {
         key: const PageStorageKey<String>('qndxx-my-page-v2'),
         padding: EdgeInsets.fromLTRB(
           16,
-          72,
+          88,
           16,
           96 +
               MediaQuery.paddingOf(context).bottom +
@@ -579,6 +592,6 @@ class _QndxxMyViewState extends ConsumerState<QndxxMyView> {
           ],
         ],
       ),
-    );
+    ));
   }
 }
