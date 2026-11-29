@@ -335,9 +335,7 @@ class _QndxxMyViewState extends ConsumerState<QndxxMyView> {
         Expanded(
           child: Text(
             label,
-            style: TextStyle(
-              color: _activeColors.onSurfaceVariant,
-            ),
+            style: TextStyle(color: _activeColors.onSurfaceVariant),
           ),
         ),
         const SizedBox(width: 12),
@@ -388,216 +386,221 @@ class _QndxxMyViewState extends ConsumerState<QndxxMyView> {
     return Theme(
       data: pageTheme,
       child: qndxx_ui.Scaffold(
-      title: '我的',
-      backgroundColor: colors.surface,
-      actions: [
-        IconButton(
-          tooltip: '刷新',
-          onPressed: _loading ? null : _refresh,
-          icon: const Icon(Icons.refresh_rounded),
-        ),
-      ],
-      body: ListView(
-        key: const PageStorageKey<String>('qndxx-my-page-v2'),
-        padding: EdgeInsets.fromLTRB(
-          16,
-          88,
-          16,
-          96 +
-              MediaQuery.paddingOf(context).bottom +
-              MediaQuery.viewInsetsOf(context).bottom,
-        ),
-        children: [
-          if (_loading) const LinearProgressIndicator(),
-          if (_error != null)
-            Card(
-              color: colors.errorContainer,
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Text(
-                  _error!,
-                  style: TextStyle(color: colors.onErrorContainer),
+        title: '我的',
+        backgroundColor: colors.surface,
+        actions: [
+          IconButton(
+            tooltip: '刷新',
+            onPressed: _loading ? null : _refresh,
+            icon: const Icon(Icons.refresh_rounded),
+          ),
+        ],
+        body: ListView(
+          key: const PageStorageKey<String>('qndxx-my-page-v2'),
+          padding: EdgeInsets.fromLTRB(
+            16,
+            88,
+            16,
+            96 +
+                MediaQuery.paddingOf(context).bottom +
+                MediaQuery.viewInsetsOf(context).bottom,
+          ),
+          children: [
+            if (_loading) const LinearProgressIndicator(),
+            if (_error != null)
+              Card(
+                color: colors.errorContainer,
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Text(
+                    _error!,
+                    style: TextStyle(color: colors.onErrorContainer),
+                  ),
                 ),
               ),
-            ),
-          if (!_signedIn) ...[
-            const SizedBox(height: 28),
-            Icon(
-              Icons.account_circle_outlined,
-              size: 64,
-              color: colors.primary,
-            ),
-            const SizedBox(height: 12),
-            const Center(child: Text('登录 QNDXX 账号，管理套餐与账户服务')),
-            const SizedBox(height: 18),
-            FilledButton.icon(
-              onPressed: _loading ? null : _login,
-              icon: const Icon(Icons.login),
-              label: const Text('登录账号'),
-            ),
-          ] else ...[
-            _section('账户信息', Icons.person_outline_rounded, [
-              Row(
-                children: [
-                  CircleAvatar(
-                    radius: 30,
-                    backgroundColor: colors.primaryContainer,
-                    child: _avatarUrl == null
-                        ? _avatarFallback(colors)
-                        : ClipOval(
-                            child: Image.network(
-                              _avatarUrl!,
-                              width: 60,
-                              height: 60,
-                              fit: BoxFit.cover,
-                              errorBuilder: (_, __, ___) =>
-                                  _avatarFallback(colors),
-                              loadingBuilder: (context, child, progress) =>
-                                  progress == null
-                                  ? child
-                                  : _avatarFallback(colors),
+            if (!_signedIn) ...[
+              const SizedBox(height: 28),
+              Icon(
+                Icons.account_circle_outlined,
+                size: 64,
+                color: colors.primary,
+              ),
+              const SizedBox(height: 12),
+              const Center(child: Text('登录 QNDXX 账号，管理套餐与账户服务')),
+              const SizedBox(height: 18),
+              FilledButton.icon(
+                onPressed: _loading ? null : _login,
+                icon: const Icon(Icons.login),
+                label: const Text('登录账号'),
+              ),
+            ] else ...[
+              _section('账户信息', Icons.person_outline_rounded, [
+                Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 30,
+                      backgroundColor: colors.primaryContainer,
+                      child: _avatarUrl == null
+                          ? _avatarFallback(colors)
+                          : ClipOval(
+                              child: Image.network(
+                                _avatarUrl!,
+                                width: 60,
+                                height: 60,
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, __, ___) =>
+                                    _avatarFallback(colors),
+                                loadingBuilder: (context, child, progress) =>
+                                    progress == null
+                                    ? child
+                                    : _avatarFallback(colors),
+                              ),
+                            ),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text('登录账号', style: TextStyle(fontSize: 12)),
+                          const SizedBox(height: 4),
+                          Text(
+                            _text(_account['email'] ?? _account['username']),
+                            maxLines: 1,
+                            softWrap: false,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const Divider(height: 24),
+                _value('当前套餐', _text(planName, '暂未订阅')),
+                _value(
+                  '到期时间',
+                  _date(
+                    _subscription['expired_at'] ??
+                        _subscription['expired_at_timestamp'],
                   ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                ),
+                _value('流量总额', _traffic(_subscription['transfer_enable'])),
+                _value('设备限制', _text(_subscription['device_limit'])),
+              ]),
+              _section('邀请与返利', Icons.card_giftcard_rounded, [
+                _value('已邀请人数', invited),
+                _value('累计佣金', commission),
+                _value('可用佣金', available),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: FilledButton.tonalIcon(
+                    onPressed: _loading ? null : _makeInvite,
+                    icon: const Icon(Icons.add_link),
+                    label: const Text('生成邀请码'),
+                  ),
+                ),
+                for (final code in _codes)
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(_text(code['code'], '邀请码')),
+                    subtitle: Text(
+                      '访问次数：${_text(code['pv'], '0')} · ${code['status'] == true ? '有效' : '停用'}',
+                    ),
+                    trailing: Wrap(
+                      spacing: 2,
                       children: [
-                        const Text('登录账号', style: TextStyle(fontSize: 12)),
-                        const SizedBox(height: 4),
-                        Text(
-                          _text(_account['email'] ?? _account['username']),
-                          maxLines: 1,
-                          softWrap: false,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w700,
+                        IconButton(
+                          tooltip: '查看邀请二维码',
+                          icon: const Icon(Icons.qr_code_2_rounded),
+                          onPressed: () =>
+                              _showInviteQr(_text(code['code'], '')),
+                        ),
+                        IconButton(
+                          tooltip: '复制邀请链接',
+                          icon: const Icon(Icons.copy),
+                          onPressed: () => Clipboard.setData(
+                            ClipboardData(
+                              text: _inviteUrl(_text(code['code'], '')),
+                            ),
                           ),
                         ),
                       ],
                     ),
                   ),
-                ],
-              ),
-              const Divider(height: 24),
-              _value('当前套餐', _text(planName, '暂未订阅')),
-              _value(
-                '到期时间',
-                _date(
-                  _subscription['expired_at'] ??
-                      _subscription['expired_at_timestamp'],
-                ),
-              ),
-              _value('流量总额', _traffic(_subscription['transfer_enable'])),
-              _value('设备限制', _text(_subscription['device_limit'])),
-            ]),
-            _section('邀请与返利', Icons.card_giftcard_rounded, [
-              _value('已邀请人数', invited),
-              _value('累计佣金', commission),
-              _value('可用佣金', available),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: FilledButton.tonalIcon(
-                  onPressed: _loading ? null : _makeInvite,
-                  icon: const Icon(Icons.add_link),
-                  label: const Text('生成邀请码'),
-                ),
-              ),
-              for (final code in _codes)
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(_text(code['code'], '邀请码')),
-                  subtitle: Text(
-                    '访问次数：${_text(code['pv'], '0')} · ${code['status'] == true ? '有效' : '停用'}',
+                if (_codes.isEmpty) const Text('暂无邀请码'),
+                const Divider(),
+                for (final item in _commissions.take(10))
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text('订单：${_text(item['trade_no'])}'),
+                    subtitle: Text(
+                      '佣金：${_money(item['get_amount'])} · ${_date(item['created_at'])}',
+                    ),
                   ),
-                  trailing: Wrap(
-                    spacing: 2,
-                    children: [
-                      IconButton(
-                        tooltip: '查看邀请二维码',
-                        icon: const Icon(Icons.qr_code_2_rounded),
-                        onPressed: () => _showInviteQr(_text(code['code'], '')),
-                      ),
-                      IconButton(
-                        tooltip: '复制邀请链接',
-                        icon: const Icon(Icons.copy),
-                        onPressed: () => Clipboard.setData(
-                          ClipboardData(
-                            text: _inviteUrl(_text(code['code'], '')),
-                          ),
-                        ),
-                      ),
-                    ],
+              ]),
+              _section('网站钱包', Icons.account_balance_wallet_outlined, [
+                _value('钱包余额', _money(_account['balance'])),
+                OutlinedButton.icon(
+                  onPressed: _loading ? null : _transferCommission,
+                  icon: const Icon(Icons.swap_horiz),
+                  label: const Text('佣金划转到网站钱包'),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  '佣金划转后将计入网站钱包余额，可用于网站相关消费。',
+                  style: TextStyle(
+                    color: colors.onSurfaceVariant,
+                    fontSize: 12,
                   ),
                 ),
-              if (_codes.isEmpty) const Text('暂无邀请码'),
-              const Divider(),
-              for (final item in _commissions.take(10))
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text('订单：${_text(item['trade_no'])}'),
-                  subtitle: Text(
-                    '佣金：${_money(item['get_amount'])} · ${_date(item['created_at'])}',
-                  ),
+              ]),
+              _section('外观设置', Icons.palette_outlined, [
+                SegmentedButton<prism.ThemeMode>(
+                  segments: const [
+                    ButtonSegment(
+                      value: prism.ThemeMode.system,
+                      label: Text('自动'),
+                      icon: Icon(Icons.brightness_auto),
+                    ),
+                    ButtonSegment(
+                      value: prism.ThemeMode.light,
+                      label: Text('浅色'),
+                      icon: Icon(Icons.light_mode),
+                    ),
+                    ButtonSegment(
+                      value: prism.ThemeMode.dark,
+                      label: Text('深色'),
+                      icon: Icon(Icons.dark_mode),
+                    ),
+                  ],
+                  selected: {themeMode},
+                  onSelectionChanged: (v) =>
+                      ref.read(themeSettingProvider.notifier).value = ref
+                          .read(themeSettingProvider)
+                          .copyWith(themeMode: v.first),
                 ),
-            ]),
-            _section('网站钱包', Icons.account_balance_wallet_outlined, [
-              _value('钱包余额', _money(_account['balance'])),
-              OutlinedButton.icon(
-                onPressed: _loading ? null : _transferCommission,
-                icon: const Icon(Icons.swap_horiz),
-                label: const Text('佣金划转到网站钱包'),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                '佣金划转后将计入网站钱包余额，可用于网站相关消费。',
-                style: TextStyle(color: colors.onSurfaceVariant, fontSize: 12),
-              ),
-            ]),
-            _section('外观设置', Icons.palette_outlined, [
-              SegmentedButton<prism.ThemeMode>(
-                segments: const [
-                  ButtonSegment(
-                    value: prism.ThemeMode.system,
-                    label: Text('自动'),
-                    icon: Icon(Icons.brightness_auto),
-                  ),
-                  ButtonSegment(
-                    value: prism.ThemeMode.light,
-                    label: Text('浅色'),
-                    icon: Icon(Icons.light_mode),
-                  ),
-                  ButtonSegment(
-                    value: prism.ThemeMode.dark,
-                    label: Text('深色'),
-                    icon: Icon(Icons.dark_mode),
-                  ),
-                ],
-                selected: {themeMode},
-                onSelectionChanged: (v) =>
-                    ref.read(themeSettingProvider.notifier).value = ref
-                        .read(themeSettingProvider)
-                        .copyWith(themeMode: v.first),
-              ),
-            ]),
-            _section('账户操作', Icons.settings_outlined, [
-              OutlinedButton.icon(
-                onPressed: _loading ? null : _refresh,
-                icon: const Icon(Icons.refresh),
-                label: const Text('刷新账户数据'),
-              ),
-              const SizedBox(height: 8),
-              FilledButton.icon(
-                onPressed: _logout,
-                icon: const Icon(Icons.logout),
-                label: const Text('退出登录'),
-              ),
-            ]),
+              ]),
+              _section('账户操作', Icons.settings_outlined, [
+                OutlinedButton.icon(
+                  onPressed: _loading ? null : _refresh,
+                  icon: const Icon(Icons.refresh),
+                  label: const Text('刷新账户数据'),
+                ),
+                const SizedBox(height: 8),
+                FilledButton.icon(
+                  onPressed: _logout,
+                  icon: const Icon(Icons.logout),
+                  label: const Text('退出登录'),
+                ),
+              ]),
+            ],
           ],
-        ],
+        ),
       ),
-    ));
+    );
   }
 }
