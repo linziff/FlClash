@@ -27,7 +27,8 @@ class _QndxxSupportViewState extends State<QndxxSupportView> {
     final theme = dark ? 'dark' : 'light';
     try {
       await controller.evaluateJavascript(
-        source: """
+        source:
+            """
         (function() {
           try {
             window.\$crisp = window.\$crisp || [];
@@ -132,7 +133,9 @@ class _QndxxSupportViewState extends State<QndxxSupportView> {
                         Text(
                           _error!,
                           textAlign: TextAlign.center,
-                          style: TextStyle(color: context.colorScheme.onSurface),
+                          style: TextStyle(
+                            color: context.colorScheme.onSurface,
+                          ),
                         ),
                         const SizedBox(height: 16),
                         FilledButton(

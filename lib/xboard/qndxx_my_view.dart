@@ -630,17 +630,32 @@ class _QndxxMyViewState extends ConsumerState<QndxxMyView> {
                 segments: [
                   ButtonSegment(
                     value: prism.ThemeMode.system,
-                    label: Text('自动', style: TextStyle(color: colors.onSurface)),
-                    icon: Icon(Icons.brightness_auto, color: colors.onSurfaceVariant),
+                    label: Text(
+                      '自动',
+                      style: TextStyle(color: colors.onSurface),
+                    ),
+                    icon: Icon(
+                      Icons.brightness_auto,
+                      color: colors.onSurfaceVariant,
+                    ),
                   ),
                   ButtonSegment(
                     value: prism.ThemeMode.light,
-                    label: Text('浅色', style: TextStyle(color: colors.onSurface)),
-                    icon: Icon(Icons.light_mode, color: colors.onSurfaceVariant),
+                    label: Text(
+                      '浅色',
+                      style: TextStyle(color: colors.onSurface),
+                    ),
+                    icon: Icon(
+                      Icons.light_mode,
+                      color: colors.onSurfaceVariant,
+                    ),
                   ),
                   ButtonSegment(
                     value: prism.ThemeMode.dark,
-                    label: Text('深色', style: TextStyle(color: colors.onSurface)),
+                    label: Text(
+                      '深色',
+                      style: TextStyle(color: colors.onSurface),
+                    ),
                     icon: Icon(Icons.dark_mode, color: colors.onSurfaceVariant),
                   ),
                 ],
