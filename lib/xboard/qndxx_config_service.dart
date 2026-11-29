@@ -288,18 +288,61 @@ class QndxxConfigService {
   Future<({String url, Duration latency})?> _probe(String url) async {
     final stopwatch = Stopwatch()..start();
     try {
-      await _dio.get<Object?>(
-        url,
+      // Probe XBoard's public API instead of the website homepage.
+      // A domain that serves HTML but has no working API must not win login routing.
+      final response = await _dio.get<Object?>(
+        '${url.replaceFirst(RegExp(r'/+
+      stopwatch.stop();
+      return (url: url, latency: stopwatch.elapsed);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Map<String, dynamic> _toMap(dynamic value) {
+    if (value is YamlMap) {
+      return {
+        for (final entry in value.entries)
+          entry.key.toString(): _normalize(entry.value),
+      };
+    }
+    if (value is Map) {
+      return {
+        for (final entry in value.entries)
+          entry.key.toString(): _normalize(entry.value),
+      };
+    }
+    return const {};
+  }
+
+  dynamic _normalize(dynamic value) {
+    if (value is YamlMap || value is Map) return _toMap(value);
+    if (value is YamlList || value is List) {
+      return value.map(_normalize).toList(growable: false);
+    }
+    return value;
+  }
+
+  void dispose() {
+    _dio.close(force: true);
+  }
+}
+), '')}/api/v1/guest/comm/config',
         options: Options(
           responseType: ResponseType.plain,
           followRedirects: true,
           headers: {'User-Agent': domainRacingUserAgent},
           validateStatus: (status) =>
               status != null && status >= 200 && status < 400,
-          receiveTimeout: const Duration(seconds: 5),
+          receiveTimeout: const Duration(seconds: 6),
           sendTimeout: const Duration(seconds: 5),
         ),
       );
+      if (response.statusCode == null ||
+          response.statusCode! < 200 ||
+          response.statusCode! >= 400) {
+        return null;
+      }
       stopwatch.stop();
       return (url: url, latency: stopwatch.elapsed);
     } catch (_) {
