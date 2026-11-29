@@ -650,7 +650,11 @@ class _QndxxMyViewState extends ConsumerState<QndxxMyView> {
                 FilledButton.icon(
                   onPressed: _loggingOut ? null : _logout,
                   icon: _loggingOut
-                      ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
                       : const Icon(Icons.logout),
                   label: Text(_loggingOut ? '正在退出…' : '退出登录'),
                 ),
