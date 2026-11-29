@@ -30,6 +30,8 @@ class QndxxConfigService {
 
   Map<String, dynamic> _local = const {};
   Map<String, dynamic> _remote = const {};
+  /// Notifies splash/login surfaces when the remote branding config arrives.
+  final ValueNotifier<int> configRevision = ValueNotifier<int>(0);
   String? _fastestPanel;
   List<String> _rankedPanels = const [];
   DateTime? _lastRefresh;
@@ -171,6 +173,7 @@ class QndxxConfigService {
           : null;
       if (entries is! List || entries.isEmpty) return;
       _remote = Map<String, dynamic>.from(decoded);
+      configRevision.value++;
       await racePanelDomains();
     } catch (_) {
       // A corrupt or unavailable cache must not block app startup.
@@ -241,6 +244,7 @@ class QndxxConfigService {
           }
           final nextRemote = Map<String, dynamic>.from(decoded);
           _remote = nextRemote;
+          configRevision.value++;
           _lastRefresh = DateTime.now();
           try {
             final prefs = await SharedPreferences.getInstance();
