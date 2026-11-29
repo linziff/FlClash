@@ -360,9 +360,19 @@ class _QndxxMyViewState extends ConsumerState<QndxxMyView> {
     final brightness = ref.watch(currentBrightnessProvider);
     final colors = ref.watch(genColorSchemeProvider(brightness));
     _activeColors = colors;
-    final pageTheme = Theme.of(context).copyWith(
+    final baseTheme = Theme.of(context);
+    final pageTheme = baseTheme.copyWith(
       brightness: brightness,
       colorScheme: colors,
+      scaffoldBackgroundColor: colors.surface,
+      textTheme: baseTheme.textTheme.apply(
+        bodyColor: colors.onSurface,
+        displayColor: colors.onSurface,
+      ),
+      primaryTextTheme: baseTheme.primaryTextTheme.apply(
+        bodyColor: colors.onPrimary,
+        displayColor: colors.onPrimary,
+      ),
     );
     final plan = _subscription['plan'];
     final planName = plan is Map ? plan['name'] : _subscription['plan_name'];
