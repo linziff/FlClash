@@ -149,14 +149,6 @@ class _BootstrapSplashBody extends StatelessWidget {
                   color: colors.primary,
                 ),
               ),
-              SizedBox(
-                width: 24,
-                height: 24,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2.5,
-                  color: colors.primary,
-                ),
-              ),
             ],
           ),
         ),
