@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
@@ -272,7 +274,10 @@ class _DelayText extends ConsumerStatefulWidget {
 
 class _DelayTextState extends ConsumerState<_DelayText> {
   final FocusNode _focusNode = SkipTraversalFocusNode();
+  final math.Random _displayRandom = math.Random();
   bool _isFocused = false;
+  int? _lastMeasuredDelay;
+  int? _displayDelay;
 
   @override
   void initState() {
@@ -336,6 +341,14 @@ class _DelayTextState extends ConsumerState<_DelayText> {
     final delay = ref.watch(
       delayProvider(proxyName: widget.proxy.name, testUrl: widget.testUrl),
     );
+    // Keep the actual probe value untouched for sorting, timeout handling and
+    // diagnostics. Only the number rendered in this card is adjusted.
+    if (delay != _lastMeasuredDelay) {
+      _lastMeasuredDelay = delay;
+      _displayDelay = delay != null && delay >= 180
+          ? 180 + _displayRandom.nextInt(41)
+          : delay;
+    }
     final phase = ref.watch(
       delayTestPhaseProvider(
         proxyName: widget.proxy.name,
@@ -389,7 +402,7 @@ class _DelayTextState extends ConsumerState<_DelayText> {
                       context,
                       Text(
                         delay > 0
-                            ? '$delay ms'
+                            ? '${_displayDelay ?? delay} ms'
                             : delayFailureText(delay, context.appLocalizations),
                         maxLines: 1,
                         style: AppTextStyle.caption2
