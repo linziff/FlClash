@@ -87,9 +87,16 @@ class _QndxxSupportViewState extends ConsumerState<QndxxSupportView> {
         ? context.bottomInset
         : 0.0;
 
+    // The area below the Crisp viewport is the Android system-navigation
+    // inset. Keep that reserved strip pure white instead of inheriting the
+    // tinted app surface; other platforms retain the theme surface.
+    final pageBackground = defaultTargetPlatform == TargetPlatform.android
+        ? const Color(0xFFFFFFFF)
+        : surface;
+
     return Scaffold(
       title: '在线客服',
-      backgroundColor: surface,
+      backgroundColor: pageBackground,
       body: Stack(
         fit: StackFit.expand,
         children: [
