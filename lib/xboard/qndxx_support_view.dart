@@ -129,7 +129,8 @@ class _QndxxSupportViewState extends ConsumerState<QndxxSupportView> {
                           _applyWebTheme();
                         },
                         onReceivedError: (controller, request, error) {
-                          if (!mounted || request.isForMainFrame != true) return;
+                          if (!mounted || request.isForMainFrame != true)
+                            return;
                           setState(() => _error = error.description);
                         },
                       )
