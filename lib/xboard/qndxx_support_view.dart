@@ -87,11 +87,13 @@ class _QndxxSupportViewState extends ConsumerState<QndxxSupportView> {
         ? context.bottomInset
         : 0.0;
 
-    // Keep both system-inset areas (top and bottom) on the themed surface,
-    // so they follow light/dark mode instead of being forced to white.
+    // Light mode uses pure white for system insets; dark mode follows theme.
+    final insetBackground = context.colorScheme.brightness == Brightness.light
+        ? const Color(0xFFFFFFFF)
+        : surface;
     return Scaffold(
       title: '在线客服',
-      backgroundColor: surface,
+      backgroundColor: insetBackground,
       body: Stack(
         fit: StackFit.expand,
         children: [
