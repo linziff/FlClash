@@ -409,7 +409,7 @@ class _DelayTextState extends ConsumerState<_DelayText> {
                             .of(context, emphasized: true)
                             .copyWith(
                               overflow: TextOverflow.ellipsis,
-                              color: context.colorScheme.delayColor(delay),
+                              color: context.colorScheme.delayColor(_displayDelay ?? delay),
                             ),
                       ),
                     ),
