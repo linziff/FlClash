@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/xboard/qndxx_config_service.dart';
 import 'package:fl_clash/xboard/qndxx_login_dialog.dart';
@@ -46,6 +47,7 @@ class _QndxxMyViewState extends ConsumerState<QndxxMyView> {
   bool _loading = true;
   bool _signedIn = false;
   bool _loggingOut = false;
+  bool _initialRefreshStarted = false;
   String? _error;
   Map<String, dynamic> _account = const {};
   Map<String, dynamic> _subscription = const {};
@@ -57,6 +59,17 @@ class _QndxxMyViewState extends ConsumerState<QndxxMyView> {
   @override
   void initState() {
     super.initState();
+    if (ref.read(shownPageLabelProvider) == PageLabel.account) {
+      _startInitialRefresh();
+    }
+    ref.listenManual(shownPageLabelProvider, (previous, next) {
+      if (next == PageLabel.account) _startInitialRefresh();
+    });
+  }
+
+  void _startInitialRefresh() {
+    if (_initialRefreshStarted) return;
+    _initialRefreshStarted = true;
     unawaited(_refresh());
   }
 
