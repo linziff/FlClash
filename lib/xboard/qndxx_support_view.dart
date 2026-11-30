@@ -1,23 +1,39 @@
+import 'package:fl_clash/enum/enum.dart';
+import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:in_app_webview_flutter/flutter_inappwebview.dart';
 
 import 'qndxx_config_service.dart';
 
 /// Crisp is rendered in the same content viewport as the dashboard and shop.
 /// The host scaffold owns the app bar, system insets and bottom dock.
-class QndxxSupportView extends StatefulWidget {
+class QndxxSupportView extends ConsumerStatefulWidget {
   const QndxxSupportView({super.key});
 
   @override
-  State<QndxxSupportView> createState() => _QndxxSupportViewState();
+  ConsumerState<QndxxSupportView> createState() => _QndxxSupportViewState();
 }
 
-class _QndxxSupportViewState extends State<QndxxSupportView> {
+class _QndxxSupportViewState extends ConsumerState<QndxxSupportView> {
+  bool _webViewActivated = false;
   InAppWebViewController? _controller;
   String? _error;
   Brightness? _lastBrightness;
+
+  @override
+  void initState() {
+    super.initState();
+    _webViewActivated =
+        ref.read(shownPageLabelProvider) == PageLabel.customerService;
+    ref.listenManual(shownPageLabelProvider, (previous, next) {
+      if (next == PageLabel.customerService && !_webViewActivated && mounted) {
+        setState(() => _webViewActivated = true);
+      }
+    });
+  }
 
   Future<void> _applyWebTheme() async {
     final controller = _controller;
@@ -85,37 +101,39 @@ class _QndxxSupportViewState extends State<QndxxSupportView> {
               padding: EdgeInsets.only(top: context.contentTopPadding),
               child: ColoredBox(
                 color: surface,
-                child: InAppWebView(
-                  initialUrlRequest: URLRequest(url: WebUri(_crispUrl)),
-                  initialSettings: InAppWebViewSettings(
-                    transparentBackground: true,
-                    javaScriptEnabled: true,
-                    domStorageEnabled: true,
-                    thirdPartyCookiesEnabled: true,
-                    mediaPlaybackRequiresUserGesture: false,
-                    supportZoom: false,
-                    useHybridComposition: true,
-                  ),
-                  onWebViewCreated: (controller) {
-                    _controller = controller;
-                    WidgetsBinding.instance.addPostFrameCallback(
-                      (_) => _applyWebTheme(),
-                    );
-                  },
-                  onLoadStart: (controller, url) {
-                    _applyWebTheme();
-                    if (!mounted) return;
-                    setState(() => _error = null);
-                  },
-                  onLoadStop: (controller, url) {
-                    if (!mounted) return;
-                    _applyWebTheme();
-                  },
-                  onReceivedError: (controller, request, error) {
-                    if (!mounted || request.isForMainFrame != true) return;
-                    setState(() => _error = error.description);
-                  },
-                ),
+                child: _webViewActivated
+                    ? InAppWebView(
+                        initialUrlRequest: URLRequest(url: WebUri(_crispUrl)),
+                        initialSettings: InAppWebViewSettings(
+                          transparentBackground: true,
+                          javaScriptEnabled: true,
+                          domStorageEnabled: true,
+                          thirdPartyCookiesEnabled: true,
+                          mediaPlaybackRequiresUserGesture: false,
+                          supportZoom: false,
+                          useHybridComposition: true,
+                        ),
+                        onWebViewCreated: (controller) {
+                          _controller = controller;
+                          WidgetsBinding.instance.addPostFrameCallback(
+                            (_) => _applyWebTheme(),
+                          );
+                        },
+                        onLoadStart: (controller, url) {
+                          _applyWebTheme();
+                          if (!mounted) return;
+                          setState(() => _error = null);
+                        },
+                        onLoadStop: (controller, url) {
+                          if (!mounted) return;
+                          _applyWebTheme();
+                        },
+                        onReceivedError: (controller, request, error) {
+                          if (!mounted || request.isForMainFrame != true) return;
+                          setState(() => _error = error.description);
+                        },
+                      )
+                    : const SizedBox.expand(),
               ),
             ),
           ),
