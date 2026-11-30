@@ -378,6 +378,22 @@ class _MobileDashboard extends ConsumerWidget {
                 onDone: onDone,
               );
             }
+            // Keep the original FlClash service status card visible on
+            // Android, directly below the proxy-group (strategy-group) card.
+            // It uses the existing service-status providers and probe lifecycle.
+            final displayWidgets = [...widgets];
+            if (system.isAndroid) {
+              displayWidgets.remove(DashboardWidget.serviceStatus);
+              final proxyGroupsIndex = displayWidgets.indexOf(
+                DashboardWidget.proxyGroups,
+              );
+              displayWidgets.insert(
+                proxyGroupsIndex < 0
+                    ? displayWidgets.length
+                    : proxyGroupsIndex + 1,
+                DashboardWidget.serviceStatus,
+              );
+            }
             return SliverPadding(
               padding: EdgeInsets.fromLTRB(side, top, side, bottom),
               // A lazy list estimates the cards it has not laid out from the
@@ -388,7 +404,7 @@ class _MobileDashboard extends ConsumerWidget {
                   spacing: gap,
                   children: [
                     const QndxxAnnouncementBanner(),
-                    for (final widget in widgets)
+                    for (final widget in displayWidgets)
                       RepaintBoundary(
                         key: cardKeyOf(widget),
                         child: widget.card,
