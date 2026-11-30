@@ -23,7 +23,6 @@ import 'package:rust_api/rust_api.dart' show NetworkState;
 
 import 'pages/pages.dart';
 import 'xboard/qndxx_login_dialog.dart';
-import 'xboard/qndxx_branding.dart';
 import 'xboard/qndxx_xboard_service.dart';
 
 Widget buildManagerStack({
@@ -66,8 +65,6 @@ class Application extends ConsumerStatefulWidget {
 class ApplicationState extends ConsumerState<Application> {
   Timer? _autoUpdateProfilesTaskTimer;
   bool _preHasVpn = false;
-  bool _showStartupCover = true;
-  final DateTime _startupCoverStartedAt = DateTime.now();
   // Windows can only watch SIGINT and SIGHUP.
   final _terminateSignals = system.isDesktop && !system.isWindows
       ? ProcessSignal.sigterm.watch()
@@ -111,7 +108,6 @@ class ApplicationState extends ConsumerState<Application> {
           level: BannerLevel.warning,
         );
       } finally {
-        await _dismissStartupCover();
       }
 
       if (!mounted) return;
@@ -121,17 +117,6 @@ class ApplicationState extends ConsumerState<Application> {
         unawaited(app?.initShortcuts());
       }
     });
-  }
-
-  Future<void> _dismissStartupCover() async {
-    if (!mounted || !_showStartupCover) return;
-    const minimumDuration = Duration(milliseconds: 3000);
-    final elapsed = DateTime.now().difference(_startupCoverStartedAt);
-    if (elapsed < minimumDuration) {
-      await Future<void>.delayed(minimumDuration - elapsed);
-    }
-    if (!mounted || !_showStartupCover) return;
-    setState(() => _showStartupCover = false);
   }
 
   Future<void> _ensureQndxxLogin() async {
@@ -174,9 +159,6 @@ class ApplicationState extends ConsumerState<Application> {
         builder: (_) => const QndxxLoginDialog(mandatory: true),
       ),
     );
-    // Keep the branded cover over the login route until the minimum entrance
-    // animation duration has elapsed, then reveal the login form.
-    await _dismissStartupCover();
     await loginRoute;
   }
 
@@ -305,14 +287,7 @@ class ApplicationState extends ConsumerState<Application> {
                 isDesktop: system.isDesktop,
                 onConnectivityChanged: _handleConnectivityChanged,
                 terminateSignals: _terminateSignals,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    child!,
-                    if (_showStartupCover)
-                      const Positioned.fill(child: QndxxStartupSplash()),
-                  ],
-                ),
+                child: child!,
               ),
             );
           },
