@@ -117,15 +117,6 @@ class _BootstrapSplashBody extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 10),
-              Text(
-                '安全、稳定、便捷的网络连接体验',
-                style: TextStyle(
-                  fontSize: 14,
-                  color: colors.onSurfaceVariant,
-                  decoration: TextDecoration.none,
-                ),
-              ),
-              const SizedBox(height: 18),
               ValueListenableBuilder<int>(
                 valueListenable: QndxxConfigService.instance.configRevision,
                 builder: (context, _, _) => Text(
@@ -139,7 +130,25 @@ class _BootstrapSplashBody extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(height: 30),
+              const SizedBox(height: 10),
+              Text(
+                '安全、稳定、便捷的网络连接体验',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 14,
+                  color: colors.onSurfaceVariant,
+                  decoration: TextDecoration.none,
+                ),
+              ),
+              const SizedBox(height: 18),
+              SizedBox(
+                width: 24,
+                height: 24,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.5,
+                  color: colors.primary,
+                ),
+              ),
               SizedBox(
                 width: 24,
                 height: 24,
