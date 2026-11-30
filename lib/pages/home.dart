@@ -311,7 +311,11 @@ class _HomePageViewState extends ConsumerState<_HomePageView> {
       setState(() => _order = null);
       _pageController.jumpToPage(current);
     }
-    if (!isMobile || ignoreAnimateTo) {
+    // Android hosts Crisp in a native platform view. Animating PageView
+    // transitions across that surface can stall the UI thread/compositor.
+    // Switch Android tabs in one frame; retain the configured animation on
+    // other mobile platforms.
+    if (system.isAndroid || !isMobile || ignoreAnimateTo) {
       _pageController.jumpToPage(index);
       return;
     }
