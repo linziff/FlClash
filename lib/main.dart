@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/pages/error.dart';
@@ -88,7 +89,9 @@ class _QndxxBootstrapGateState extends State<_QndxxBootstrapGate> {
 
       // Keep the branded splash visible long enough to be seen on fast
       // Windows/macOS machines as well as Android.
-      const minimumSplashDuration = Duration(milliseconds: 4000);
+      final minimumSplashDuration = Duration(
+        milliseconds: 3500 + math.Random().nextInt(1501),
+      );
       final elapsed = DateTime.now().difference(_startedAt);
       if (elapsed < minimumSplashDuration) {
         await Future<void>.delayed(minimumSplashDuration - elapsed);
