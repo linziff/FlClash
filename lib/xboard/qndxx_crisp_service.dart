@@ -46,21 +46,19 @@ class QndxxCrispService {
 
       await _desktopWindow?.close();
       final supportDirectory = await getApplicationSupportDirectory();
-      final webviewDataDirectory = Directory(
-        p.join(supportDirectory.path, 'QNDXX', 'CrispWebView2'),
-      );
-      if (Platform.isWindows) {
-        await webviewDataDirectory.create(recursive: true);
-      }
+      // WebView2's default profile is created beside QNDXX.exe, which fails
+      // when the app is installed under Program Files. Always use an absolute,
+      // per-user LocalAppData path on Windows.
+      final webviewDataPath = Platform.isWindows
+          ? await _windowsWebViewDataDirectory('Crisp')
+          : supportDirectory.path;
       final window = await WebviewWindow.create(
         configuration: CreateConfiguration(
           title: 'QNDXX 在线客服',
           windowWidth: 1280,
           windowHeight: 900,
           windows: WindowsWebviewOptions(
-            userDataFolder: Platform.isWindows
-                ? p.join(supportDirectory.path, 'QNDXX', 'CrispWebView2')
-                : supportDirectory.path,
+            userDataFolder: webviewDataPath,
           ),
         ),
       );
@@ -85,6 +83,34 @@ class QndxxCrispService {
     throw UnsupportedError('当前平台暂不支持 QNDXX Crisp 客服');
   }
 
+  /// Returns a writable absolute WebView2 profile directory for this user.
+  /// The Windows installer may place the executable in Program Files, so the
+  /// browser profile must never be resolved relative to the executable.
+  Future<String> _windowsWebViewDataDirectory(String profile) async {
+    final localAppData = Platform.environment['LOCALAPPDATA']?.trim();
+    final baseDirectory = localAppData != null && localAppData.isNotEmpty
+        ? localAppData
+        : (await getApplicationSupportDirectory()).path;
+    final directory = Directory(
+      p.join(baseDirectory, 'QNDXX', 'WebView2', profile),
+    );
+    try {
+      await directory.create(recursive: true);
+      // Verify write access before asking the native WebView2 runtime to start.
+      final probe = File(
+        p.join(directory.path, '.qndxx_write_test_${DateTime.now().microsecondsSinceEpoch}'),
+      );
+      await probe.writeAsString('ok', flush: true);
+      await probe.delete();
+    } on FileSystemException catch (error) {
+      throw StateError(
+        '无法在当前 Windows 用户目录创建 WebView2 数据目录：${directory.path}。'
+        '请检查当前用户对 LocalAppData 的读写权限。详情：${error.message}',
+      );
+    }
+    return directory.absolute.path;
+  }
+
   Future<void> openPayment(String url) async {
     final uri = Uri.tryParse(url);
     if (uri == null || (uri.scheme != 'https' && uri.scheme != 'http')) {
@@ -97,19 +123,16 @@ class QndxxCrispService {
     if (!available) throw StateError('当前设备缺少内嵌 WebView 运行环境');
     await _desktopWindow?.close();
     final supportDirectory = await getApplicationSupportDirectory();
-    final dataDirectory = Directory(
-      p.join(supportDirectory.path, 'QNDXX', 'PaymentWebView'),
-    );
-    if (Platform.isWindows) await dataDirectory.create(recursive: true);
+    final webviewDataPath = Platform.isWindows
+        ? await _windowsWebViewDataDirectory('Payment')
+        : supportDirectory.path;
     final window = await WebviewWindow.create(
       configuration: CreateConfiguration(
         title: 'QNDXX 安全支付',
         windowWidth: 1280,
         windowHeight: 900,
         windows: WindowsWebviewOptions(
-          userDataFolder: Platform.isWindows
-              ? dataDirectory.path
-              : supportDirectory.path,
+          userDataFolder: webviewDataPath,
         ),
       ),
     );
