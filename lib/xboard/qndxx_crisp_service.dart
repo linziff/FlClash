@@ -57,9 +57,7 @@ class QndxxCrispService {
           title: 'QNDXX 在线客服',
           windowWidth: 1280,
           windowHeight: 900,
-          windows: WindowsWebviewOptions(
-            userDataFolder: webviewDataPath,
-          ),
+          windows: WindowsWebviewOptions(userDataFolder: webviewDataPath),
         ),
       );
       _desktopWindow = window;
@@ -98,7 +96,10 @@ class QndxxCrispService {
       await directory.create(recursive: true);
       // Verify write access before asking the native WebView2 runtime to start.
       final probe = File(
-        p.join(directory.path, '.qndxx_write_test_${DateTime.now().microsecondsSinceEpoch}'),
+        p.join(
+          directory.path,
+          '.qndxx_write_test_${DateTime.now().microsecondsSinceEpoch}',
+        ),
       );
       await probe.writeAsString('ok', flush: true);
       await probe.delete();
@@ -131,9 +132,7 @@ class QndxxCrispService {
         title: 'QNDXX 安全支付',
         windowWidth: 1280,
         windowHeight: 900,
-        windows: WindowsWebviewOptions(
-          userDataFolder: webviewDataPath,
-        ),
+        windows: WindowsWebviewOptions(userDataFolder: webviewDataPath),
       ),
     );
     _desktopWindow = window;
