@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: qndxx-build-${{ github.ref }}
+  group: qndxx-build-${{ github.ref }}-${{ github.sha }}
   cancel-in-progress: true
 
 env:
