@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:in_app_webview_flutter/flutter_inappwebview.dart';
 
 import 'qndxx_config_service.dart';
+import 'qndxx_webview_environment.dart';
 
 /// Crisp is rendered in the same content viewport as the dashboard and shop.
 /// The host scaffold owns the app bar, system insets and bottom dock.
@@ -107,6 +108,7 @@ class _QndxxSupportViewState extends ConsumerState<QndxxSupportView> {
                 color: surface,
                 child: _webViewActivated
                     ? InAppWebView(
+                        webViewEnvironment: QndxxWebViewEnvironment.instance,
                         initialUrlRequest: URLRequest(url: WebUri(_crispUrl)),
                         initialSettings: InAppWebViewSettings(
                           transparentBackground: true,

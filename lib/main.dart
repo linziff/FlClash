@@ -19,6 +19,7 @@ import 'providers/providers.dart';
 import 'xboard/qndxx_bootstrap_splash.dart';
 import 'xboard/qndxx_config_service.dart';
 import 'xboard/qndxx_remote_status_service.dart';
+import 'xboard/qndxx_webview_environment.dart';
 
 void main() {
   runZonedGuarded(
@@ -70,6 +71,8 @@ class _QndxxBootstrapGateState extends State<_QndxxBootstrapGate> {
         );
       }
       await QndxxConfigService.instance.initialize(refreshRemote: false);
+      // Create a writable WebView2 environment before any inline WebView is built.
+      await QndxxWebViewEnvironment.initialize();
       // Fetch branding while the splash is visible; cached/local values remain
       // available immediately if the network is slow or offline.
       _remoteConfigRefresh = QndxxConfigService.instance.refresh();
