@@ -258,7 +258,25 @@ jobs:
           fi
       - run: flutter analyze --no-fatal-infos
       - name: Run focused QNDXX configuration tests
-        run: flutter test test/xboard --reporter expanded
+        shell: bash
+        run: |
+          # sqlite3's Linux native asset is fetched by its build hook. Retry from a
+          # clean package cache if the upstream download is transiently corrupted.
+          for attempt in 1 2 3; do
+            echo "Running focused QNDXX tests (attempt ${attempt}/3)"
+            if flutter test test/xboard --reporter expanded; then
+              exit 0
+            fi
+
+            if [ "${attempt}" -lt 3 ]; then
+              rm -rf "$HOME/.pub-cache/hosted/pub.dev/sqlite3-3.7.0"
+              rm -rf .dart_tool/hooks_runner/sqlite3
+              flutter pub get
+              sleep 5
+            fi
+          done
+          echo "Focused QNDXX tests failed after 3 attempts."
+          exit 1
 
   release:
     name: Publish GitHub Release v6.6.6
