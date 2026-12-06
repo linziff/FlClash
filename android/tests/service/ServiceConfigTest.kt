@@ -64,6 +64,14 @@ class ServiceConfigTest {
     }
 
     @Test
+    fun `MITM state flow publishes the latest setting`() = runTest {
+        ServiceConfig.updateMitm(true)
+        assertEquals(true, ServiceConfig.mitm.value)
+        ServiceConfig.updateMitm(false)
+        assertEquals(false, ServiceConfig.mitm.value)
+    }
+
+    @Test
     fun `notification params state flow keeps the newest value`() = runTest {
         val first = NotificationParams(title = "first")
         val second = NotificationParams(title = "second")

@@ -110,6 +110,7 @@ private class FakeHost(override val scope: CoroutineScope) : ServiceStateHost {
     val toasts = mutableListOf<String>()
     val logs = mutableListOf<String>()
     val notificationParams = mutableListOf<NotificationParams>()
+    val mitmUpdates = mutableListOf<Boolean>()
     var setupCalls = 0
     var startCalls = 0
     var stopCalls = 0
@@ -128,6 +129,10 @@ private class FakeHost(override val scope: CoroutineScope) : ServiceStateHost {
 
     override fun updateNotificationParams(params: NotificationParams) {
         notificationParams += params
+    }
+
+    override fun updateMitm(enabled: Boolean) {
+        mitmUpdates += enabled
     }
 
     override fun loadSharedState(): SharedState = storedSharedState
@@ -191,6 +196,14 @@ class ServiceStateMachineTest {
         )
 
         assertEquals(NotificationParams("Work", "Disconnect", true), params)
+    }
+
+    @Test
+    fun `MITM setting is synchronized with the Android service`() {
+        val host = FakeHost(CoroutineScope(kotlinx.coroutines.Dispatchers.Unconfined))
+        val machine = ServiceStateMachine(host)
+        machine.syncSharedState(configuredState().copy(mitm = true))
+        assertEquals(listOf(true), host.mitmUpdates)
     }
 
     @Test
