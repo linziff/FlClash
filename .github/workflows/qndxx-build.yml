@@ -1,9 +1,6 @@
 name: QNDXX Multi-platform Build
 
 on:
-  push:
-    branches:
-      - qndxx/qndxx
   workflow_dispatch:
 
 permissions:
