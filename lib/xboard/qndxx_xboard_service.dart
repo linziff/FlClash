@@ -8,6 +8,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:fl_clash/common/package.dart';
 
 import 'qndxx_config_service.dart';
 import 'qndxx_subscription_decryptor.dart';
@@ -1100,7 +1101,7 @@ class QndxxXboardService {
         final response = await _dio.get<Object?>(
           normalized + '/api/v1/check-update',
           queryParameters: {
-            'version': packageInfo.version,
+            'version': qndxxFullVersion(packageInfo),
             'platform': platform,
             'architecture': architecture,
           },
@@ -1116,7 +1117,7 @@ class QndxxXboardService {
         final body = _map(_decode(response.data));
         final data = _map(body['data']).isNotEmpty ? _map(body['data']) : body;
         return {
-          'currentVersion': packageInfo.version,
+          'currentVersion': qndxxFullVersion(packageInfo),
           'latestVersion': data['latest_version']?.toString() ?? '',
           'hasUpdate': data['update_available'] == true,
           'updateUrl': data['download_url']?.toString() ?? '',
