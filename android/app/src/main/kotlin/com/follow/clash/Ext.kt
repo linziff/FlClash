@@ -20,6 +20,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
+import java.io.IOException
 import java.util.concurrent.TimeUnit
 
 private const val ICON_TTL_DAYS = 1L
@@ -73,6 +74,8 @@ private suspend fun saveDrawableToFile(drawable: Drawable, file: File) {
     val bitmap = withContext(Dispatchers.Default) {
         drawable.toBitmap(width = 128, height = 128)
     }
+    // Publish only a complete image: readers treat an existing cache file as valid.
+    val partial = File.createTempFile(file.name, ".tmp", file.parentFile)
     try {
         @Suppress("DEPRECATION")
         val format = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
@@ -80,10 +83,14 @@ private suspend fun saveDrawableToFile(drawable: Drawable, file: File) {
         } else {
             Bitmap.CompressFormat.WEBP
         }
-        FileOutputStream(file).use { fos ->
+        val written = FileOutputStream(partial).use { fos ->
             bitmap.compress(format, 90, fos)
         }
+        if (!written || !partial.renameTo(file)) {
+            throw IOException("could not write ${file.name}")
+        }
     } finally {
+        partial.delete()
         if (!bitmap.isRecycled) bitmap.recycle()
     }
 }
