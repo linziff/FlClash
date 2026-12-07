@@ -1,0 +1,6 @@
+name = "qndxx-update-center"
+main = "worker.js"
+compatibility_date = "2026-12-07"
+workers_dev = true
+
+# 在 Cloudflare Dashboard 将 update.qndxx.uk 绑定为此 Worker 的 Custom Domain。
