@@ -1116,6 +1116,7 @@ class QndxxXboardService {
         );
         final body = _map(_decode(response.data));
         final data = _map(body['data']).isNotEmpty ? _map(body['data']) : body;
+        final latestVersion = data['latest_version']?.toString() ?? '';
         return {
           'currentVersion': qndxxFullVersion(packageInfo),
           'latestVersion': data['latest_version']?.toString() ?? '',
