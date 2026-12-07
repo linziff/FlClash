@@ -38,9 +38,7 @@ class AboutView extends ConsumerWidget {
       if (remoteUpdate == null) {
         await dialogs.showAlert(
           title: '暂时无法检查更新',
-          message: const TextSpan(
-            text: '青年大学习更新服务没有返回有效信息，请检查网络后重试。',
-          ),
+          message: const TextSpan(text: '青年大学习更新服务没有返回有效信息，请检查网络后重试。'),
         );
         return;
       }
@@ -78,9 +76,7 @@ class AboutView extends ConsumerWidget {
     } catch (error) {
       await dialogs.showAlert(
         title: '检查更新失败',
-        message: TextSpan(
-          text: '无法连接青年大学习更新服务：${error.toString()}',
-        ),
+        message: TextSpan(text: '无法连接青年大学习更新服务：${error.toString()}'),
       );
     }
   }
