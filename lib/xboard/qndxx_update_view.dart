@@ -64,24 +64,25 @@ class _QndxxUpdateViewState extends ConsumerState<QndxxUpdateView> {
     final appColors = ref.watch(genColorSchemeProvider(brightness));
     final updateTheme = ThemeData(
       brightness: brightness,
-      colorScheme: ColorScheme.fromSeed(
-        seedColor: appColors.primary,
-        brightness: brightness,
-      ).copyWith(
-        primary: appColors.primary,
-        surface: appColors.surface,
-        onSurface: appColors.onSurface,
-        surfaceContainerLow: appColors.surfaceContainerLow,
-        onSurfaceVariant: appColors.onSurfaceVariant,
-        primaryContainer: appColors.primaryContainer,
-        onPrimaryContainer: appColors.onPrimaryContainer,
-        secondaryContainer: appColors.secondaryContainer,
-        onSecondaryContainer: appColors.onSecondaryContainer,
-        error: appColors.error,
-        errorContainer: appColors.errorContainer,
-        onErrorContainer: appColors.onErrorContainer,
-        tertiary: appColors.tertiary,
-      ),
+      colorScheme:
+          ColorScheme.fromSeed(
+            seedColor: appColors.primary,
+            brightness: brightness,
+          ).copyWith(
+            primary: appColors.primary,
+            surface: appColors.surface,
+            onSurface: appColors.onSurface,
+            surfaceContainerLow: appColors.surfaceContainerLow,
+            onSurfaceVariant: appColors.onSurfaceVariant,
+            primaryContainer: appColors.primaryContainer,
+            onPrimaryContainer: appColors.onPrimaryContainer,
+            secondaryContainer: appColors.secondaryContainer,
+            onSecondaryContainer: appColors.onSecondaryContainer,
+            error: appColors.error,
+            errorContainer: appColors.errorContainer,
+            onErrorContainer: appColors.onErrorContainer,
+            tertiary: appColors.tertiary,
+          ),
     );
     final theme = updateTheme;
     final colors = updateTheme.colorScheme;
@@ -102,212 +103,214 @@ class _QndxxUpdateViewState extends ConsumerState<QndxxUpdateView> {
     return Theme(
       data: updateTheme,
       child: Scaffold(
-      backgroundColor: colors.surface,
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        leading: IconButton(
-          tooltip: '返回',
-          icon: const Icon(Icons.arrow_back_rounded),
-          onPressed: () {
-            final navigator = Navigator.of(context, rootNavigator: true);
-            if (navigator.canPop()) navigator.pop();
-          },
-        ),
-        title: const Text('检查更新'),
         backgroundColor: colors.surface,
-        surfaceTintColor: Colors.transparent,
-      ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(18, 18, 18, 32),
-        children: [
-          Card(
-            elevation: 0,
-            color: colors.surfaceContainerLow,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(24),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(22, 28, 22, 24),
-              child: Column(
-                children: [
-                  Container(
-                    width: 76,
-                    height: 76,
-                    decoration: BoxDecoration(
-                      color: colors.primaryContainer,
-                      borderRadius: BorderRadius.circular(22),
+        appBar: AppBar(
+          automaticallyImplyLeading: false,
+          leading: IconButton(
+            tooltip: '返回',
+            icon: const Icon(Icons.arrow_back_rounded),
+            onPressed: () {
+              final navigator = Navigator.of(context, rootNavigator: true);
+              if (navigator.canPop()) navigator.pop();
+            },
+          ),
+          title: const Text('检查更新'),
+          backgroundColor: colors.surface,
+          surfaceTintColor: Colors.transparent,
+        ),
+        body: ListView(
+          padding: const EdgeInsets.fromLTRB(18, 18, 18, 32),
+          children: [
+            Card(
+              elevation: 0,
+              color: colors.surfaceContainerLow,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(24),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(22, 28, 22, 24),
+                child: Column(
+                  children: [
+                    Container(
+                      width: 76,
+                      height: 76,
+                      decoration: BoxDecoration(
+                        color: colors.primaryContainer,
+                        borderRadius: BorderRadius.circular(22),
+                      ),
+                      alignment: Alignment.center,
+                      child: Icon(
+                        Icons.system_update_alt_rounded,
+                        size: 40,
+                        color: colors.onPrimaryContainer,
+                      ),
                     ),
-                    alignment: Alignment.center,
-                    child: Icon(
-                      Icons.system_update_alt_rounded,
-                      size: 40,
-                      color: colors.onPrimaryContainer,
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-                  Text(
-                    '青年大学习',
-                    style: theme.textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w800,
-                      color: colors.onSurface,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    '当前版本  $currentVersion',
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: colors.onSurfaceVariant,
-                    ),
-                  ),
-                  const SizedBox(height: 22),
-                  if (_checking) ...[
-                    const SizedBox(
-                      width: 24,
-                      height: 24,
-                      child: CircularProgressIndicator(strokeWidth: 2.5),
-                    ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 18),
                     Text(
-                      '正在检查更新…',
+                      '青年大学习',
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w800,
+                        color: colors.onSurface,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      '当前版本  $currentVersion',
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: colors.onSurfaceVariant,
                       ),
                     ),
-                  ] else ...[
-                    Icon(
-                      _error != null
-                          ? Icons.cloud_off_rounded
-                          : hasUpdate
-                          ? Icons.new_releases_rounded
-                          : Icons.check_circle_rounded,
-                      color: statusColor,
-                      size: 30,
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      _error != null
-                          ? '检查更新失败'
-                          : hasUpdate
-                          ? '发现新版本 $latestVersion'
-                          : _checked
-                          ? '已经是最新版本'
-                          : '准备检查更新',
-                      style: theme.textTheme.titleMedium?.copyWith(
+                    const SizedBox(height: 22),
+                    if (_checking) ...[
+                      const SizedBox(
+                        width: 24,
+                        height: 24,
+                        child: CircularProgressIndicator(strokeWidth: 2.5),
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        '正在检查更新…',
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ),
+                    ] else ...[
+                      Icon(
+                        _error != null
+                            ? Icons.cloud_off_rounded
+                            : hasUpdate
+                            ? Icons.new_releases_rounded
+                            : Icons.check_circle_rounded,
                         color: statusColor,
+                        size: 30,
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        _error != null
+                            ? '检查更新失败'
+                            : hasUpdate
+                            ? '发现新版本 $latestVersion'
+                            : _checked
+                            ? '已经是最新版本'
+                            : '准备检查更新',
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          color: statusColor,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 20),
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton.icon(
+                        onPressed: _checking ? null : _checkUpdate,
+                        icon: Icon(
+                          _checking
+                              ? Icons.hourglass_top
+                              : Icons.refresh_rounded,
+                        ),
+                        label: Text(_checking ? '正在检查…' : '立即检查'),
+                      ),
+                    ),
+                    if (hasUpdate &&
+                        downloadUrl.isNotEmpty &&
+                        assetAvailable) ...[
+                      const SizedBox(height: 10),
+                      SizedBox(
+                        width: double.infinity,
+                        child: FilledButton.tonalIcon(
+                          onPressed: _openDownload,
+                          icon: const Icon(Icons.download_rounded),
+                          label: const Text('前往下载新版本'),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+            if (_error != null) ...[
+              const SizedBox(height: 14),
+              _InfoCard(
+                icon: Icons.error_outline_rounded,
+                title: '暂时无法连接更新服务',
+                message: _error!,
+                color: colors.errorContainer,
+                foreground: colors.onErrorContainer,
+              ),
+            ],
+            if (hasUpdate && !assetAvailable) ...[
+              const SizedBox(height: 14),
+              _InfoCard(
+                icon: Icons.info_outline_rounded,
+                title: '当前设备暂无匹配安装包',
+                message:
+                    '设备平台：$platform\n设备架构：$architecture\n请打开更新中心，手动选择适合此设备的安装包。',
+                color: colors.secondaryContainer,
+                foreground: colors.onSecondaryContainer,
+              ),
+            ],
+            if (hasUpdate && releaseNotes.isNotEmpty) ...[
+              const SizedBox(height: 14),
+              _InfoCard(
+                icon: Icons.notes_rounded,
+                title: '更新内容',
+                message: releaseNotes,
+                color: colors.surfaceContainerLow,
+                foreground: colors.onSurface,
+              ),
+            ],
+            const SizedBox(height: 14),
+            Card(
+              elevation: 0,
+              color: colors.surfaceContainerLow,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(18),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '版本信息',
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        color: colors.onSurface,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
-                  ],
-                  const SizedBox(height: 20),
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton.icon(
-                      onPressed: _checking ? null : _checkUpdate,
-                      icon: Icon(
-                        _checking ? Icons.hourglass_top : Icons.refresh_rounded,
+                    const SizedBox(height: 12),
+                    _VersionRow(label: '当前版本', value: currentVersion),
+                    if (latestVersion.isNotEmpty)
+                      _VersionRow(label: '最新版本', value: latestVersion),
+                    if (platform.isNotEmpty)
+                      _VersionRow(
+                        label: '设备平台',
+                        value: '$platform / $architecture',
                       ),
-                      label: Text(_checking ? '正在检查…' : '立即检查'),
-                    ),
-                  ),
-                  if (hasUpdate &&
-                      downloadUrl.isNotEmpty &&
-                      assetAvailable) ...[
-                    const SizedBox(height: 10),
-                    SizedBox(
-                      width: double.infinity,
-                      child: FilledButton.tonalIcon(
-                        onPressed: _openDownload,
-                        icon: const Icon(Icons.download_rounded),
-                        label: const Text('前往下载新版本'),
+                    const SizedBox(height: 8),
+                    Text(
+                      '更新包将通过系统浏览器打开下载页面，下载后按系统提示完成安装。',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colors.onSurfaceVariant,
+                        height: 1.5,
                       ),
                     ),
                   ],
-                ],
+                ),
               ),
             ),
-          ),
-          if (_error != null) ...[
-            const SizedBox(height: 14),
-            _InfoCard(
-              icon: Icons.error_outline_rounded,
-              title: '暂时无法连接更新服务',
-              message: _error!,
-              color: colors.errorContainer,
-              foreground: colors.onErrorContainer,
-            ),
-          ],
-          if (hasUpdate && !assetAvailable) ...[
-            const SizedBox(height: 14),
-            _InfoCard(
-              icon: Icons.info_outline_rounded,
-              title: '当前设备暂无匹配安装包',
-              message:
-                  '设备平台：$platform\n设备架构：$architecture\n请打开更新中心，手动选择适合此设备的安装包。',
-              color: colors.secondaryContainer,
-              foreground: colors.onSecondaryContainer,
-            ),
-          ],
-          if (hasUpdate && releaseNotes.isNotEmpty) ...[
-            const SizedBox(height: 14),
-            _InfoCard(
-              icon: Icons.notes_rounded,
-              title: '更新内容',
-              message: releaseNotes,
-              color: colors.surfaceContainerLow,
-              foreground: colors.onSurface,
-            ),
-          ],
-          const SizedBox(height: 14),
-          Card(
-            elevation: 0,
-            color: colors.surfaceContainerLow,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(18),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '版本信息',
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      color: colors.onSurface,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  _VersionRow(label: '当前版本', value: currentVersion),
-                  if (latestVersion.isNotEmpty)
-                    _VersionRow(label: '最新版本', value: latestVersion),
-                  if (platform.isNotEmpty)
-                    _VersionRow(
-                      label: '设备平台',
-                      value: '$platform / $architecture',
-                    ),
-                  const SizedBox(height: 8),
-                  Text(
-                    '更新包将通过系统浏览器打开下载页面，下载后按系统提示完成安装。',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: colors.onSurfaceVariant,
-                      height: 1.5,
-                    ),
-                  ),
-                ],
+            const SizedBox(height: 16),
+            Center(
+              child: Text(
+                '青年大学习 · 官方更新服务',
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: colors.onSurfaceVariant,
+                ),
               ),
             ),
-          ),
-          const SizedBox(height: 16),
-          Center(
-            child: Text(
-              '青年大学习 · 官方更新服务',
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: colors.onSurfaceVariant,
-              ),
-            ),
-          ),
-        ],
-      ),
+          ],
+        ),
       ),
     );
   }
