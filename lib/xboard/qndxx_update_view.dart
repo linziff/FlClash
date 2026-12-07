@@ -1,18 +1,20 @@
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/common/package.dart';
 import 'package:fl_clash/state.dart';
+import 'package:fl_clash/providers/providers.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fl_clash/xboard/qndxx_xboard_service.dart';
 import 'package:flutter/material.dart';
 
 /// Dedicated, theme-aware update page opened from the QNDXX account tab.
-class QndxxUpdateView extends StatefulWidget {
+class QndxxUpdateView extends ConsumerStatefulWidget {
   const QndxxUpdateView({super.key});
 
   @override
-  State<QndxxUpdateView> createState() => _QndxxUpdateViewState();
+  ConsumerState<QndxxUpdateView> createState() => _QndxxUpdateViewState();
 }
 
-class _QndxxUpdateViewState extends State<QndxxUpdateView> {
+class _QndxxUpdateViewState extends ConsumerState<QndxxUpdateView> {
   bool _checking = false;
   bool _checked = false;
   String? _error;
@@ -56,8 +58,33 @@ class _QndxxUpdateViewState extends State<QndxxUpdateView> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
+    // Use the same effective theme as the account page. The update route
+    // is pushed on the root navigator, so apply an explicit Material theme.
+    final brightness = ref.watch(currentBrightnessProvider);
+    final appColors = ref.watch(genColorSchemeProvider(brightness));
+    final updateTheme = ThemeData(
+      brightness: brightness,
+      colorScheme: ColorScheme.fromSeed(
+        seedColor: appColors.primary,
+        brightness: brightness,
+      ).copyWith(
+        primary: appColors.primary,
+        surface: appColors.surface,
+        onSurface: appColors.onSurface,
+        surfaceContainerLow: appColors.surfaceContainerLow,
+        onSurfaceVariant: appColors.onSurfaceVariant,
+        primaryContainer: appColors.primaryContainer,
+        onPrimaryContainer: appColors.onPrimaryContainer,
+        secondaryContainer: appColors.secondaryContainer,
+        onSecondaryContainer: appColors.onSecondaryContainer,
+        error: appColors.error,
+        errorContainer: appColors.errorContainer,
+        onErrorContainer: appColors.onErrorContainer,
+        tertiary: appColors.tertiary,
+      ),
+    );
+    final theme = updateTheme;
+    final colors = updateTheme.colorScheme;
     final currentVersion = qndxxFullVersion(globalState.packageInfo);
     final latestVersion = _update?['latestVersion']?.toString() ?? '';
     final hasUpdate = _update?['hasUpdate'] == true;
@@ -72,7 +99,9 @@ class _QndxxUpdateViewState extends State<QndxxUpdateView> {
         ? colors.primary
         : colors.tertiary;
 
-    return Scaffold(
+    return Theme(
+      data: updateTheme,
+      child: Scaffold(
       backgroundColor: colors.surface,
       appBar: AppBar(
         automaticallyImplyLeading: false,
@@ -278,6 +307,7 @@ class _QndxxUpdateViewState extends State<QndxxUpdateView> {
             ),
           ),
         ],
+      ),
       ),
     );
   }
