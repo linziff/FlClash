@@ -2,38 +2,43 @@ import 'dart:io';
 
 import 'package:package_info_plus/package_info_plus.dart';
 
+const qndxxReleaseVersion = '6.6.6.1';
+
+String qndxxFullVersion(PackageInfo info) =>
+    '$qndxxReleaseVersion+${info.buildNumber}';
+
 String qndxxUserAgent(String version, {required String platform}) =>
     'QNDXX/v$version clash-verge Platform/$platform';
 
 extension PackageInfoExtension on PackageInfo {
-  String get ua => qndxxUserAgent(version, platform: Platform.operatingSystem);
+  String get ua => qndxxUserAgent(
+    qndxxFullVersion(this),
+    platform: Platform.operatingSystem,
+  );
 }
 
 int compareVersions(String version1, String version2) {
-  final List<String> v1 = version1.split('+')[0].split('.');
-  final List<String> v2 = version2.split('+')[0].split('.');
-  final int major1 = int.parse(v1[0]);
-  final int major2 = int.parse(v2[0]);
-  if (major1 != major2) {
-    return major1.compareTo(major2);
-  }
-  final int minor1 = v1.length > 1 ? int.parse(v1[1]) : 0;
-  final int minor2 = v2.length > 1 ? int.parse(v2[1]) : 0;
-  if (minor1 != minor2) {
-    return minor1.compareTo(minor2);
-  }
-  final int patch1 = v1.length > 2 ? int.parse(v1[2]) : 0;
-  final int patch2 = v2.length > 2 ? int.parse(v2[2]) : 0;
-  if (patch1 != patch2) {
-    return patch1.compareTo(patch2);
-  }
-  final int build1 = version1.contains('+')
-      ? int.parse(version1.split('+')[1])
+  List<int> parts(String value) => value
+      .split('+')
+      .first
+      .split('-')
+      .first
+      .split('.')
+      .map((part) => int.tryParse(part) ?? 0)
+      .toList();
+
+  int build(String value) => value.contains('+')
+      ? int.tryParse(value.split('+').last) ?? 0
       : 0;
-  final int build2 = version2.contains('+')
-      ? int.parse(version2.split('+')[1])
-      : 0;
-  return build1.compareTo(build2);
+
+  final v1 = parts(version1);
+  final v2 = parts(version2);
+  for (var i = 0; i < (v1.length > v2.length ? v1.length : v2.length); i++) {
+    final part1 = i < v1.length ? v1[i] : 0;
+    final part2 = i < v2.length ? v2[i] : 0;
+    if (part1 != part2) return part1.compareTo(part2);
+  }
+  return build(version1).compareTo(build(version2));
 }
 
 const releaseNotesBeginMarker = '<!-- flclash:changelog:begin -->';
