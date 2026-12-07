@@ -1,6 +1,9 @@
 name: QNDXX Multi-platform Build
 
 on:
+  push:
+    branches:
+      - qndxx/qndxx
   workflow_dispatch:
 
 permissions:
@@ -14,6 +17,8 @@ env:
   FLUTTER_VERSION: "3.50.0"
   GO_VERSION: "1.27.1"
   NDK_VERSION: "r28c"
+  QNDXX_VERSION: "6.6.6.1"
+  QNDXX_BUILD_DATE: "20261207"
   # Retry Go module downloads through a fallback proxy when the primary proxy has transient HTTP/2 failures.
   GOPROXY: "https://proxy.golang.org|https://goproxy.io|direct"
 
@@ -74,7 +79,7 @@ jobs:
       - name: Build split APKs (armeabi-v7a, arm64-v8a, x86_64)
         env:
           ANDROID_NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
-        run: dart tool/package.dart android --arch arm64 --arch armv7 --arch amd64 --arch universal --tag v6.6.6 --env stable --verbose
+        run: dart tool/package.dart android --arch arm64 --arch armv7 --arch amd64 --arch universal --tag v${{ env.QNDXX_VERSION }}+${{ env.QNDXX_BUILD_DATE }} --env stable --verbose
       - uses: actions/upload-artifact@v4
         with:
           name: QNDXX-Android-APKs
@@ -170,7 +175,7 @@ jobs:
         run: |
           for ($attempt = 1; $attempt -le 3; $attempt++) {
             Write-Host "Building Windows ${{ matrix.arch }} (attempt $attempt/3)"
-            dart tool/package.dart windows --arch ${{ matrix.arch == 'arm64' && 'arm64' || 'amd64' }} --tag v6.6.6 --env stable --verbose
+            dart tool/package.dart windows --arch ${{ matrix.arch == 'arm64' && 'arm64' || 'amd64' }} --tag v${{ env.QNDXX_VERSION }}+${{ env.QNDXX_BUILD_DATE }} --env stable --verbose
             if ($LASTEXITCODE -eq 0) { exit 0 }
             if ($attempt -lt 3) {
               Write-Host "Build failed; retrying with GOPROXY fallback enabled."
@@ -232,7 +237,7 @@ jobs:
         if: matrix.arch == 'x64'
         run: plutil -replace FLTEnableImpeller -bool NO macos/Runner/Info.plist
       - name: Build macOS
-        run: dart tool/package.dart macos --arch ${{ matrix.arch == 'arm64' && 'arm64' || 'amd64' }} --tag v6.6.6 --env stable --verbose
+        run: dart tool/package.dart macos --arch ${{ matrix.arch == 'arm64' && 'arm64' || 'amd64' }} --tag v${{ env.QNDXX_VERSION }}+${{ env.QNDXX_BUILD_DATE }} --env stable --verbose
       - uses: actions/upload-artifact@v4
         with:
           name: QNDXX-macOS-${{ matrix.arch }}
@@ -292,7 +297,7 @@ jobs:
           exit 1
 
   release:
-    name: Publish GitHub Release v6.6.6
+    name: Publish GitHub Release v${{ env.QNDXX_VERSION }}+${{ env.QNDXX_BUILD_DATE }}
     needs: [android, windows, macos, analyze]
     runs-on: ubuntu-latest
     steps:
@@ -305,9 +310,9 @@ jobs:
       - name: Publish v6.6.6
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v6.6.6
+          tag_name: v${{ env.QNDXX_VERSION }}+${{ env.QNDXX_BUILD_DATE }}
           target_commitish: ${{ github.sha }}
-          name: 青年大学习 QNDXX v6.6.6
+          name: 青年大学习 QNDXX v${{ env.QNDXX_VERSION }}+${{ env.QNDXX_BUILD_DATE }}
           generate_release_notes: true
           fail_on_unmatched_files: true
           overwrite_files: true
