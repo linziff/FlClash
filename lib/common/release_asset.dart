@@ -44,7 +44,89 @@ String nightlyReleaseVersion(
   return '$base-$channel.$day.${commit.substring(0, 7)}';
 }
 
-final _version = RegExp(r'^\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$');
+final _version = RegExp(r'^\d+\.\d+\.\d+(?:\.\d+)*(?:-[0-9A-Za-z.]+)?
+
+String _checkedVersion(String version) {
+  if (!_version.hasMatch(version)) {
+    throw ArgumentError.value(version, 'version', 'is not a release version');
+  }
+  return version;
+}
+
+String releaseAssetName({
+  required String version,
+  required ReleaseOs os,
+  required ReleaseArch arch,
+  ReleaseForm? form,
+  required String extension,
+}) {
+  final parts = [
+    releaseFilePrefix,
+    _checkedVersion(version),
+    os.name,
+    arch.name,
+    ?form?.name,
+  ];
+  return '${parts.join('-')}.$extension';
+}
+
+String releaseChecksumsName(String version) {
+  return '$releaseFilePrefix-${_checkedVersion(version)}-SHA256SUMS';
+}
+
+typedef SelfUpdateAsset = ({
+  ReleaseOs os,
+  ReleaseArch arch,
+  ReleaseForm? form,
+  String extension,
+});
+
+// The release matrix in .github/workflows/build.yaml builds each of these.
+SelfUpdateAsset? selfUpdateAssetFor(Abi abi, {required bool windowsInstalled}) {
+  SelfUpdateAsset apk(ReleaseArch arch) =>
+      (os: ReleaseOs.android, arch: arch, form: null, extension: 'apk');
+  SelfUpdateAsset setup(ReleaseArch arch) => (
+    os: ReleaseOs.windows,
+    arch: arch,
+    form: ReleaseForm.setup,
+    extension: 'exe',
+  );
+  return switch (abi) {
+    Abi.androidArm64 => apk(ReleaseArch.arm64),
+    Abi.androidArm => apk(ReleaseArch.armv7),
+    Abi.androidX64 => apk(ReleaseArch.amd64),
+    Abi.windowsX64 when windowsInstalled => setup(ReleaseArch.amd64),
+    Abi.windowsArm64 when windowsInstalled => setup(ReleaseArch.arm64),
+    _ => null,
+  };
+}
+
+String updateAssetName(String tag, SelfUpdateAsset asset) {
+  return releaseAssetName(
+    version: releaseVersionOfTag(tag),
+    os: asset.os,
+    arch: asset.arch,
+    form: asset.form,
+    extension: asset.extension,
+  );
+}
+
+String updateChecksumsName(String tag) {
+  return releaseChecksumsName(releaseVersionOfTag(tag));
+}
+
+final _checksumLine = RegExp(r'^([0-9a-fA-F]{64}) [ *](.+)$');
+
+String? releaseChecksum(String sums, String name) {
+  for (final line in const LineSplitter().convert(sums)) {
+    final match = _checksumLine.firstMatch(line.trim());
+    if (match != null && match[2] == name) {
+      return match[1]!.toLowerCase();
+    }
+  }
+  return null;
+}
+);
 
 String _checkedVersion(String version) {
   if (!_version.hasMatch(version)) {
