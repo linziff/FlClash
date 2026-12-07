@@ -27,9 +27,8 @@ int compareVersions(String version1, String version2) {
       .map((part) => int.tryParse(part) ?? 0)
       .toList();
 
-  int build(String value) => value.contains('+')
-      ? int.tryParse(value.split('+').last) ?? 0
-      : 0;
+  int build(String value) =>
+      value.contains('+') ? int.tryParse(value.split('+').last) ?? 0 : 0;
 
   final v1 = parts(version1);
   final v2 = parts(version2);
