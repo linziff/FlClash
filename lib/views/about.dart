@@ -121,7 +121,7 @@ class AboutView extends ConsumerWidget {
             title: appLocalizations.more,
             items: [
               _buildLinkItem(
-                glyph: AppGlyphs.download,
+                glyph: AppGlyphs.code,
                 title: '青年大学习更新中心',
                 url: 'https://update.qndxx.uk',
                 label: 'update.qndxx.uk · 多架构安装包下载',
