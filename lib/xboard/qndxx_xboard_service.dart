@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ffi' show Abi;
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
@@ -1053,8 +1054,7 @@ class QndxxXboardService {
     } else {
       await config.refresh();
     }
-    final urls = config.updateUrls;
-    if (urls.isEmpty) throw StateError('远程配置没有 update 更新服务器');
+
     final packageInfo = await PackageInfo.fromPlatform();
     final platform = Platform.isAndroid
         ? 'android'
@@ -1067,6 +1067,32 @@ class QndxxXboardService {
         : Platform.isLinux
         ? 'linux'
         : 'unknown';
+
+    // Report the ABI of the running process, not merely the host CPU.
+    // This matters for Windows ARM64 running x64 under emulation and macOS
+    // running an Intel build through Rosetta.
+    final abiName = Abi.current().toString().toLowerCase();
+    final architecture = abiName.contains('arm64')
+        ? 'arm64'
+        : abiName.contains('arm') && !abiName.contains('arm64')
+        ? 'armv7'
+        : abiName.contains('ia32') || abiName.contains('x86')
+        ? 'x86'
+        : abiName.contains('x64')
+        ? 'amd64'
+        : platform == 'android'
+        ? 'universal'
+        : 'unknown';
+
+    // The dedicated QNDXX update center is primary. Configured legacy update
+    // endpoints remain as a compatibility fallback during DNS/Worker rollout.
+    final urls = <String>[
+      'https://update.qndxx.uk',
+      ...config.updateUrls.where(
+        (url) => url.replaceFirst(RegExp(r'/+$'), '') !=
+            'https://update.qndxx.uk',
+      ),
+    ];
     Object? lastError;
     for (final baseUrl in urls) {
       final normalized = baseUrl.replaceFirst(RegExp(r'/+$'), '');
@@ -1076,6 +1102,7 @@ class QndxxXboardService {
           queryParameters: {
             'version': packageInfo.version,
             'platform': platform,
+            'architecture': architecture,
           },
           options: Options(
             responseType: ResponseType.plain,
@@ -1095,6 +1122,13 @@ class QndxxXboardService {
           'updateUrl': data['download_url']?.toString() ?? '',
           'releaseNotes': data['release_notes']?.toString() ?? '',
           'forceUpdate': data['force_update'] == true,
+          'minimumVersion': data['minimum_version']?.toString() ?? '',
+          'sha256': data['sha256']?.toString() ?? '',
+          'size': int.tryParse(data['size']?.toString() ?? '') ?? 0,
+          'assetName': data['asset_name']?.toString() ?? '',
+          'assetAvailable': data['asset_available'] != false,
+          'platform': platform,
+          'architecture': architecture,
           'source': normalized,
         };
       } catch (error) {
