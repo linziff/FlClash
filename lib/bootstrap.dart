@@ -202,7 +202,7 @@ class Bootstrap {
       final result = await dialogs.showMessage(
         title: '发现青年大学习新版本',
         message: TextSpan(
-          text: '当前版本：$currentVersion\\n最新版本：$latestVersion\\n是否前往下载并更新？',
+          text: '当前版本：$currentVersion\n最新版本：$latestVersion\n是否前往下载并更新？',
         ),
         confirmText: '立即更新',
         cancelText: forceUpdate ? null : '稍后更新',
