@@ -8,6 +8,7 @@ import 'package:fl_clash/xboard/qndxx_config_service.dart';
 import 'package:fl_clash/xboard/qndxx_login_dialog.dart';
 import 'package:fl_clash/xboard/qndxx_remote_status_service.dart';
 import 'package:fl_clash/xboard/qndxx_xboard_service.dart';
+import 'package:fl_clash/xboard/qndxx_update_view.dart';
 import 'package:fl_clash/ui/scaffold/scaffold.dart' as qndxx_ui;
 import 'package:flutter/material.dart';
 import 'package:crypto/crypto.dart';
@@ -702,6 +703,34 @@ class _QndxxMyViewState extends ConsumerState<QndxxMyView> {
                     ref.read(themeSettingProvider.notifier).value = ref
                         .read(themeSettingProvider)
                         .copyWith(themeMode: v.first),
+              ),
+            ]),
+            _section('应用更新', Icons.system_update_alt_rounded, [
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: CircleAvatar(
+                  backgroundColor: colors.primaryContainer,
+                  child: Icon(
+                    Icons.system_update_alt_rounded,
+                    color: colors.onPrimaryContainer,
+                  ),
+                ),
+                title: const Text(
+                  '检查更新',
+                  style: TextStyle(fontWeight: FontWeight.w600),
+                ),
+                subtitle: const Text('查看最新版本、更新内容与安装包'),
+                trailing: Icon(
+                  Icons.chevron_right_rounded,
+                  color: colors.onSurfaceVariant,
+                ),
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const QndxxUpdateView(),
+                    ),
+                  );
+                },
               ),
             ]),
             _section('账户操作', Icons.settings_outlined, [
