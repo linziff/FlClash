@@ -1089,8 +1089,8 @@ class QndxxXboardService {
     final urls = <String>[
       'https://update.qndxx.uk',
       ...config.updateUrls.where(
-        (url) => url.replaceFirst(RegExp(r'/+$'), '') !=
-            'https://update.qndxx.uk',
+        (url) =>
+            url.replaceFirst(RegExp(r'/+$'), '') != 'https://update.qndxx.uk',
       ),
     ];
     Object? lastError;
