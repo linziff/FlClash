@@ -87,8 +87,12 @@ function findAsset(release, platform, architecture) {
   return null;
 }
 function alistDownloadUrl(platform, assetName) {
-  const folder = ALIST[platform];
-  return folder && assetName ? folder + encodeURIComponent(assetName) : "";
+  // Open the matching file in the Alist web UI rather than using its
+  // /d direct-download endpoint, so users can see the cloud-drive file page.
+  const folder = ALIST_FOLDERS[platform];
+  return folder && assetName
+    ? folder.replace(/\/+$/, "") + "/" + encodeURIComponent(assetName)
+    : "";
 }
 function assetData(asset, platform) {
   if (!asset) return null;
