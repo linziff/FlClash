@@ -1119,7 +1119,8 @@ class QndxxXboardService {
         return {
           'currentVersion': qndxxFullVersion(packageInfo),
           'latestVersion': data['latest_version']?.toString() ?? '',
-          'hasUpdate': data['update_available'] == true &&
+          'hasUpdate':
+              data['update_available'] == true &&
               latestVersion.isNotEmpty &&
               compareVersions(latestVersion, qndxxFullVersion(packageInfo)) > 0,
           'updateUrl': data['download_url']?.toString() ?? '',
