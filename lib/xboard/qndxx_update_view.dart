@@ -75,6 +75,15 @@ class _QndxxUpdateViewState extends State<QndxxUpdateView> {
     return Scaffold(
       backgroundColor: colors.surface,
       appBar: AppBar(
+        automaticallyImplyLeading: false,
+        leading: IconButton(
+          tooltip: '返回',
+          icon: const Icon(Icons.arrow_back_rounded),
+          onPressed: () {
+            final navigator = Navigator.of(context, rootNavigator: true);
+            if (navigator.canPop()) navigator.pop();
+          },
+        ),
         title: const Text('检查更新'),
         backgroundColor: colors.surface,
         surfaceTintColor: Colors.transparent,
