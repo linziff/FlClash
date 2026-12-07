@@ -14,6 +14,7 @@ import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/views/navigation.dart';
+import 'package:fl_clash/xboard/qndxx_xboard_service.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter/services.dart';
 import 'package:dynamic_color/dynamic_color.dart';
@@ -181,10 +182,42 @@ class Bootstrap {
       await _container.read(setupActionProvider.notifier).initStatus();
     }
     _container.read(initProvider.notifier).value = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      unawaited(_autoCheckQndxxUpdate());
+    });
     unawaited(_container.read(resourcesActionProvider.notifier).autoUpdate());
     unawaited(_container.read(mitmModulesActionProvider.notifier).autoUpdate());
     await bootGuard.markRunning();
     unawaited(_container.read(locationPermissionsProvider.notifier).refresh());
+  }
+
+  Future<void> _autoCheckQndxxUpdate() async {
+    try {
+      final update = await QndxxXboardService.instance.checkForUpdates();
+      if (update['hasUpdate'] != true) return;
+      final latestVersion = update['latestVersion']?.toString() ?? '';
+      final currentVersion = update['currentVersion']?.toString() ?? '';
+      final downloadUrl = update['updateUrl']?.toString() ?? '';
+      final forceUpdate = update['forceUpdate'] == true;
+      final result = await dialogs.showMessage(
+        title: '发现青年大学习新版本',
+        message: TextSpan(
+          text: '当前版本：$currentVersion\\n最新版本：$latestVersion\\n是否前往下载并更新？',
+        ),
+        confirmText: '立即更新',
+        cancelText: forceUpdate ? null : '稍后更新',
+      );
+      if (result == true) {
+        await dialogs.openUrl(
+          downloadUrl.isNotEmpty ? downloadUrl : 'https://update.qndxx.uk',
+        );
+      }
+    } catch (error) {
+      commonPrint.log(
+        'QNDXX startup update check failed: $error',
+        logLevel: LogLevel.warning,
+      );
+    }
   }
 
   Future<void> _showCrashRecoveryTip() async {
