@@ -29,47 +29,60 @@ class AboutView extends ConsumerWidget {
 
   Future<void> _checkUpdate(BuildContext context, WidgetRef ref) async {
     if (ref.read(loadingProvider(LoadingTag.checkUpdate))) return;
-    final remoteUpdate = await globalState.loadingRun(
-      QndxxXboardService.instance.checkForUpdates,
-      title: '检查 QNDXX 更新',
-      tag: LoadingTag.checkUpdate,
-    );
-    if (remoteUpdate != null) {
+    try {
+      final remoteUpdate = await globalState.loadingRun(
+        QndxxXboardService.instance.checkForUpdates,
+        title: '检查 QNDXX 更新',
+        tag: LoadingTag.checkUpdate,
+      );
+      if (remoteUpdate == null) {
+        await dialogs.showAlert(
+          title: '暂时无法检查更新',
+          message: const TextSpan(
+            text: '青年大学习更新服务没有返回有效信息，请检查网络后重试。',
+          ),
+        );
+        return;
+      }
+
       final latest = remoteUpdate['latestVersion']?.toString() ?? '';
       final updateUrl = remoteUpdate['updateUrl']?.toString() ?? '';
       if (remoteUpdate['hasUpdate'] == true && updateUrl.isNotEmpty) {
         final accepted = await dialogs.showMessage(
-          title: '发现 QNDXX 新版本 $latest',
+          title: '发现青年大学习新版本 $latest',
           message: TextSpan(
             text: remoteUpdate['releaseNotes']?.toString() ?? '发现新版本，是否前往下载？',
           ),
-          confirmText: '下载更新',
+          confirmText: '前往下载',
         );
         if (accepted == true) await dialogs.openUrl(updateUrl);
       } else if (remoteUpdate['hasUpdate'] == true) {
+        final platform = remoteUpdate['platform']?.toString() ?? '';
+        final architecture = remoteUpdate['architecture']?.toString() ?? '';
         await dialogs.showAlert(
-          title: '发现 QNDXX 新版本 $latest',
-          message: const TextSpan(text: '更新服务器没有提供可用的下载地址，请联系管理员'),
+          title: '发现新版本 $latest',
+          message: TextSpan(
+            text: '当前设备（$platform / $architecture）暂时没有匹配的安装包，请前往青年大学习更新中心手动选择。',
+          ),
         );
       } else {
         await dialogs.showAlert(
           title: '检查更新',
           message: TextSpan(
             text: latest.isEmpty
-                ? '更新服务器没有返回版本信息'
+                ? '更新服务器没有返回版本信息，请稍后重试。'
                 : '当前已是最新版本：${remoteUpdate['currentVersion']}',
           ),
         );
       }
-      return;
+    } catch (error) {
+      await dialogs.showAlert(
+        title: '检查更新失败',
+        message: TextSpan(
+          text: '无法连接青年大学习更新服务：${error.toString()}',
+        ),
+      );
     }
-
-    // QNDXX updates are distributed through the configured QNDXX
-    // release endpoint only. Do not fall back to FlClash's upstream updater.
-    await dialogs.showAlert(
-      title: '暂时无法检查更新',
-      message: const TextSpan(text: '青年大学习更新服务暂时没有返回有效信息，请稍后重试。'),
-    );
   }
 
   Widget _buildLinkItem({
