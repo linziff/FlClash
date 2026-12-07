@@ -171,7 +171,9 @@ class _QndxxUpdateViewState extends State<QndxxUpdateView> {
                       label: Text(_checking ? '正在检查…' : '立即检查'),
                     ),
                   ),
-                  if (hasUpdate && downloadUrl.isNotEmpty && assetAvailable) ...[
+                  if (hasUpdate &&
+                      downloadUrl.isNotEmpty &&
+                      assetAvailable) ...[
                     const SizedBox(height: 10),
                     SizedBox(
                       width: double.infinity,
@@ -201,7 +203,8 @@ class _QndxxUpdateViewState extends State<QndxxUpdateView> {
             _InfoCard(
               icon: Icons.info_outline_rounded,
               title: '当前设备暂无匹配安装包',
-              message: '设备平台：$platform\n设备架构：$architecture\n请打开更新中心，手动选择适合此设备的安装包。',
+              message:
+                  '设备平台：$platform\n设备架构：$architecture\n请打开更新中心，手动选择适合此设备的安装包。',
               color: colors.secondaryContainer,
               foreground: colors.onSecondaryContainer,
             ),
