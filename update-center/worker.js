@@ -14,6 +14,7 @@ const ALIST_FOLDERS = {
 const ASSET_RULES = {
   android: {
     arm64: ["android-arm64.apk", "android-universal.apk"],
+    armv7: ["android-armv7.apk", "android-universal.apk"],
     amd64: ["android-amd64.apk", "android-universal.apk"],
     universal: ["android-universal.apk"]
   },
