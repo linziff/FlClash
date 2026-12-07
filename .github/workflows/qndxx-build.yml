@@ -297,7 +297,7 @@ jobs:
           exit 1
 
   release:
-    name: Publish GitHub Release v${{ env.QNDXX_VERSION }}+${{ env.QNDXX_BUILD_DATE }}
+    name: Publish GitHub Release
     needs: [android, windows, macos, analyze]
     runs-on: ubuntu-latest
     steps:
@@ -307,7 +307,7 @@ jobs:
           path: release-assets
       - name: List release assets
         run: find release-assets -type f -printf '%P (%s bytes)\\n' | sort
-      - name: Publish v6.6.6
+      - name: Publish QNDXX release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ env.QNDXX_VERSION }}+${{ env.QNDXX_BUILD_DATE }}
