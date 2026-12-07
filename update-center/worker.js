@@ -1,6 +1,16 @@
 const REPOSITORY = "linziff/FlClash";
 const RELEASE_API = "https://api.github.com/repos/" + REPOSITORY + "/releases/latest";
 const SITE = "青年大学习更新中心";
+const ALIST = {
+  android: "https://pan.toufq.com/d/QNCloud/QNDXX/Android/",
+  windows: "https://pan.toufq.com/d/QNCloud/QNDXX/Windows/",
+  macos: "https://pan.toufq.com/d/QNCloud/QNDXX/macOS/"
+};
+const ALIST_FOLDERS = {
+  android: "https://pan.toufq.com/QNCloud/QNDXX/Android",
+  windows: "https://pan.toufq.com/QNCloud/QNDXX/Windows",
+  macos: "https://pan.toufq.com/QNCloud/QNDXX/macOS"
+};
 const ASSET_RULES = {
   android: {
     arm64: ["android-arm64.apk", "android-universal.apk"],
@@ -10,8 +20,8 @@ const ASSET_RULES = {
     universal: ["android-universal.apk"]
   },
   windows: {
-    amd64: ["windows-amd64-setup.exe", "windows-amd64-portable.zip"],
-    arm64: ["windows-arm64-setup.exe", "windows-arm64-portable.zip"]
+    amd64: ["windows-amd64-setup.exe"],
+    arm64: ["windows-arm64-setup.exe"]
   },
   macos: {
     amd64: ["macos-amd64.dmg"],
@@ -69,11 +79,15 @@ function findAsset(release, platform, architecture) {
   }
   return null;
 }
-function assetData(asset) {
+function alistDownloadUrl(platform, assetName) {
+  const folder = ALIST[platform];
+  return folder && assetName ? folder + encodeURIComponent(assetName) : "";
+}
+function assetData(asset, platform) {
   if (!asset) return null;
   return {
     name: asset.name,
-    download_url: asset.browser_download_url || "",
+    download_url: alistDownloadUrl(platform, asset.name),
     size: asset.size || 0,
     sha256: String(asset.digest || "").replace(/^sha256:/i, "")
   };
@@ -88,7 +102,7 @@ async function handleApi(request) {
   try {
     const release = await latestRelease();
     const latestVersion = String(release.tag_name || "").replace(/^v/i, "");
-    const selected = assetData(findAsset(release, platform, architecture));
+    const selected = assetData(findAsset(release, platform, architecture), platform);
     return json({
       success: true,
       current_version: currentVersion,
@@ -125,14 +139,14 @@ function renderSite(release) {
       const asset = findAsset(release, group[1], choice[1]);
       if (!asset) return '<div class="download unavailable"><span>' + escapeHtml(choice[0]) + '</span><small>暂无独立安装包</small></div>';
       const size = asset.size ? (asset.size / 1048576).toFixed(1) + ' MB' : '下载';
-      return '<a class="download" href="' + escapeHtml(asset.browser_download_url) + '"><span>' + escapeHtml(choice[0]) + '</span><small>' + size + '</small></a>';
+      return '<a class="download" href="' + escapeHtml(alistDownloadUrl(group[1], asset.name)) + '"><span>' + escapeHtml(choice[0]) + '</span><small>' + size + '</small></a>';
     }).join("");
-    return '<section class="card"><h2>' + group[0] + '</h2>' + links + '</section>';
+    return '<section class="card"><h2>' + group[0] + '</h2><a class="folder" href="' + ALIST_FOLDERS[group[1]] + '" target="_blank" rel="noopener">打开网盘目录 ↗</a>' + links + '</section>';
   }).join("");
   const notes = escapeHtml(release.body || "本次版本暂无更新说明。").replace(/\r?\n/g, "<br>");
   return '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101a32"><title>' + SITE + '</title><style>' +
-  '*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#20365d 0,#101a32 48%,#0b1223 100%);color:#edf3ff;font:15px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh}.wrap{max-width:1040px;margin:auto;padding:56px 22px 40px}.hero{text-align:center;padding:24px 0 32px}.mark{width:66px;height:66px;border-radius:20px;background:#eaf1ff;color:#214b91;display:grid;place-items:center;font-size:27px;font-weight:800;margin:0 auto 20px;box-shadow:0 12px 40px #0005}.eyebrow{color:#9bb7e9;letter-spacing:.18em;font-size:12px}.hero h1{font-size:clamp(30px,5vw,46px);margin:8px 0}.hero p{color:#b8c7df;margin:8px 0}.version{display:inline-block;margin-top:14px;padding:6px 14px;border:1px solid #49658e;border-radius:99px;color:#cfe0ff}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px}.card{background:#172642cc;border:1px solid #ffffff18;border-radius:18px;padding:20px;box-shadow:0 12px 35px #0002}.card h2{margin:0 0 14px;font-size:19px}.download{display:flex;align-items:center;justify-content:space-between;gap:10px;text-decoration:none;color:#edf3ff;background:#22385c;border:1px solid #ffffff10;border-radius:11px;padding:12px 13px;margin-top:9px;transition:.15s}.download:hover{background:#2b4773;border-color:#82aef8}.download small{color:#a9bddc;white-space:nowrap}.unavailable{opacity:.45;cursor:not-allowed}.notes{overflow-wrap:anywhere;background:#111d34;border-radius:16px;padding:20px;margin-top:20px;color:#c4d2e8}.notes h2{margin:0 0 10px;color:#fff;font-size:18px}.foot{text-align:center;color:#8498b8;font-size:12px;padding:28px 0 0}.foot a{color:#aac8ff}@media(max-width:520px){.wrap{padding:30px 14px}.card{padding:16px}}' +
-  '</style></head><body><main class="wrap"><header class="hero"><div class="mark">青</div><div class="eyebrow">QNDXX · OFFICIAL DOWNLOAD</div><h1>青年大学习更新中心</h1><p>自动选择适合设备的安装包，亦可手动选择系统与架构。</p><span class="version">最新版本 v' + escapeHtml(version) + '</span></header><div class="grid">' + cards + '</div><section class="notes"><h2>更新日志</h2>' + notes + '</section><footer class="foot">安装包由 GitHub Releases 提供 · <a href="https://github.com/' + REPOSITORY + '/releases">查看全部版本</a></footer></main></body></html>';
+  '*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#20365d 0,#101a32 48%,#0b1223 100%);color:#edf3ff;font:15px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh}.wrap{max-width:1040px;margin:auto;padding:56px 22px 40px}.hero{text-align:center;padding:24px 0 32px}.mark{width:66px;height:66px;border-radius:20px;background:#eaf1ff;color:#214b91;display:grid;place-items:center;font-size:27px;font-weight:800;margin:0 auto 20px;box-shadow:0 12px 40px #0005}.eyebrow{color:#9bb7e9;letter-spacing:.18em;font-size:12px}.hero h1{font-size:clamp(30px,5vw,46px);margin:8px 0}.hero p{color:#b8c7df;margin:8px 0}.version{display:inline-block;margin-top:14px;padding:6px 14px;border:1px solid #49658e;border-radius:99px;color:#cfe0ff}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px}.card{background:#172642cc;border:1px solid #ffffff18;border-radius:18px;padding:20px;box-shadow:0 12px 35px #0002}.card h2{margin:0 0 4px;font-size:19px}.folder{display:inline-block;color:#9bbcf0;font-size:12px;text-decoration:none;margin-bottom:7px}.folder:hover{text-decoration:underline}.download{display:flex;align-items:center;justify-content:space-between;gap:10px;text-decoration:none;color:#edf3ff;background:#22385c;border:1px solid #ffffff10;border-radius:11px;padding:12px 13px;margin-top:9px;transition:.15s}.download:hover{background:#2b4773;border-color:#82aef8}.download small{color:#a9bddc;white-space:nowrap}.unavailable{opacity:.45;cursor:not-allowed}.notes{overflow-wrap:anywhere;background:#111d34;border-radius:16px;padding:20px;margin-top:20px;color:#c4d2e8}.notes h2{margin:0 0 10px;color:#fff;font-size:18px}.foot{text-align:center;color:#8498b8;font-size:12px;padding:28px 0 0}.foot a{color:#aac8ff}@media(max-width:520px){.wrap{padding:30px 14px}.card{padding:16px}}' +
+  '</style></head><body><main class="wrap"><header class="hero"><div class="mark">青</div><div class="eyebrow">QNDXX · OFFICIAL DOWNLOAD</div><h1>青年大学习更新中心</h1><p>自动选择适合设备的安装包，亦可手动选择系统与架构。</p><span class="version">最新版本 v' + escapeHtml(version) + '</span></header><div class="grid">' + cards + '</div><section class="notes"><h2>更新日志</h2>' + notes + '</section><footer class="foot">安装包由 QNCloud Alist 网盘提供 · <a href="https://github.com/' + REPOSITORY + '/releases">查看全部版本</a></footer></main></body></html>';
 }
 export default {
   async fetch(request) {
