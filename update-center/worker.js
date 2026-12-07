@@ -52,13 +52,21 @@ function normalizeArch(value) {
   return a;
 }
 function compareVersions(a, b) {
-  const parse = v => String(v || "").replace(/^v/i, "").split(/[.+-]/).slice(0, 3).map(x => Number.parseInt(x, 10) || 0);
+  const parse = value => {
+    const normalized = String(value || "").replace(/^v/i, "");
+    const [base, build = "0"] = normalized.split("+", 2);
+    return {
+      parts: base.split("-")[0].split(".").map(x => Number.parseInt(x, 10) || 0),
+      build: Number.parseInt(build, 10) || 0
+    };
+  };
   const av = parse(a), bv = parse(b);
-  for (let i = 0; i < 3; i++) {
-    if ((av[i] || 0) > (bv[i] || 0)) return 1;
-    if ((av[i] || 0) < (bv[i] || 0)) return -1;
+  for (let i = 0; i < Math.max(av.parts.length, bv.parts.length); i++) {
+    const left = av.parts[i] || 0, right = bv.parts[i] || 0;
+    if (left > right) return 1;
+    if (left < right) return -1;
   }
-  return 0;
+  return av.build > bv.build ? 1 : av.build < bv.build ? -1 : 0;
 }
 async function latestRelease() {
   const response = await fetch(RELEASE_API, { headers: {
