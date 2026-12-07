@@ -231,6 +231,9 @@ jobs:
         run: |
           sudo xcode-select -s /Applications/Xcode_26.3.app || sudo xcode-select -s /Applications/Xcode_26.2.app
           xcodebuild -version
+      - name: Disable Impeller on Intel macOS
+        if: matrix.arch == 'x64'
+        run: plutil -replace FLTEnableImpeller -bool NO macos/Runner/Info.plist
       - name: Build macOS
         run: dart tool/package.dart macos --arch ${{ matrix.arch == 'arm64' && 'arm64' || 'amd64' }} --tag v6.6.6 --env stable --verbose
       - uses: actions/upload-artifact@v4
