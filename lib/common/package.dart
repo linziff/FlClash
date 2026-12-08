@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:package_info_plus/package_info_plus.dart';
 
-const qndxxReleaseVersion = '6.6.6.1';
+const qndxxReleaseVersion = '6.6.6.2';
 
 String qndxxFullVersion(PackageInfo info) =>
     '$qndxxReleaseVersion+${info.buildNumber}';

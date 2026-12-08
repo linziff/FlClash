@@ -6,8 +6,101 @@ import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter/material.dart' show Icons, IconData;
 import 'package:flutter_markdown/flutter_markdown.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../xboard/qndxx_xboard_service.dart';
+
+
+/// Converts the HTML subset commonly used by XBoard announcements into Markdown.
+/// Keeping MarkdownBody as the renderer preserves the app's existing theme and layout.
+String _announcementHtmlToMarkdown(String input) {
+  var value = input;
+  value = value.replaceAll(
+    RegExp(r'<(script|style)\b[^>]*>[\s\S]*?</\1\s*>', caseSensitive: false),
+    '',
+  );
+  value = value.replaceAllMapped(
+    RegExp(r'<a\b([^>]*)>([\s\S]*?)</a\s*>', caseSensitive: false),
+    (match) {
+      final attributes = match.group(1) ?? '';
+      final rawHref = RegExp(
+        r'''href\s*=\s*(["'])(.*?)\1''',
+        caseSensitive: false,
+      ).firstMatch(attributes)?.group(2);
+      final label = (match.group(2) ?? '').replaceAll(
+        RegExp(r'<[^>]*>'),
+        '',
+      ).trim();
+      if (rawHref == null || rawHref.trim().isEmpty) return label;
+      final href = _decodeAnnouncementEntities(rawHref.trim());
+      final uri = Uri.tryParse(href);
+      if (uri == null ||
+          (uri.scheme != 'https' && uri.scheme != 'http') ||
+          uri.host.isEmpty) {
+        return label;
+      }
+      final safeLabel = (label.isEmpty ? href : label)
+          .replaceAll(r'\', r'\\')
+          .replaceAll('[', r'\[')
+          .replaceAll(']', r'\]');
+      return '[$safeLabel](<$uri>)';
+    },
+  );
+  value = value
+      .replaceAll(RegExp(r'<br\s*/?>', caseSensitive: false), '\n')
+      .replaceAll(RegExp(r'</(p|div|section|article|h[1-6]|blockquote)\s*>', caseSensitive: false), '\n\n')
+      .replaceAll(RegExp(r'<(p|div|section|article|h[1-6])\b[^>]*>', caseSensitive: false), '')
+      .replaceAll(RegExp(r'<li\b[^>]*>', caseSensitive: false), '\n- ')
+      .replaceAll(RegExp(r'</li\s*>', caseSensitive: false), '\n')
+      .replaceAll(RegExp(r'</(ul|ol)\s*>', caseSensitive: false), '\n')
+      .replaceAll(RegExp(r'<(ul|ol)\b[^>]*>', caseSensitive: false), '\n')
+      .replaceAll(RegExp(r'<(strong|b)\b[^>]*>', caseSensitive: false), '**')
+      .replaceAll(RegExp(r'</(strong|b)\s*>', caseSensitive: false), '**')
+      .replaceAll(RegExp(r'<(em|i)\b[^>]*>', caseSensitive: false), '*')
+      .replaceAll(RegExp(r'</(em|i)\s*>', caseSensitive: false), '*')
+      .replaceAll(RegExp(r'<hr\s*/?>', caseSensitive: false), '\n---\n')
+      .replaceAll(RegExp(r'<[^>]*>'), '');
+  value = _decodeAnnouncementEntities(value);
+  value = value
+      .replaceAll('\r\n', '\n')
+      .replaceAll('\r', '\n')
+      .replaceAll(RegExp(r'[ \t]+\n'), '\n')
+      .replaceAll(RegExp(r'\n{3,}'), '\n\n')
+      .trim();
+  return value;
+}
+
+String _decodeAnnouncementEntities(String input) {
+  const named = <String, String>{
+    'amp': '&',
+    'lt': '<',
+    'gt': '>',
+    'quot': '"',
+    'apos': "'",
+    'nbsp': ' ',
+    'mdash': '—',
+    'ndash': '–',
+    'hellip': '…',
+    'bull': '•',
+    'copy': '©',
+    'reg': '®',
+  };
+  return input.replaceAllMapped(
+    RegExp(r'&(#x[0-9a-f]+|#\d+|[a-z]+);', caseSensitive: false),
+    (match) {
+      final entity = match.group(1)!;
+      if (entity.startsWith('#x')) {
+        final codePoint = int.tryParse(entity.substring(2), radix: 16);
+        return codePoint == null ? match.group(0)! : String.fromCharCode(codePoint);
+      }
+      if (entity.startsWith('#')) {
+        final codePoint = int.tryParse(entity.substring(1));
+        return codePoint == null ? match.group(0)! : String.fromCharCode(codePoint);
+      }
+      return named[entity.toLowerCase()] ?? match.group(0)!;
+    },
+  );
+}
 
 String _noticeTitle(Map<String, dynamic> notice) =>
     (notice['title'] ?? notice['name'] ?? '平台公告').toString().trim();
@@ -250,7 +343,8 @@ class _QndxxAnnouncementDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final title = notice['title']?.toString().trim() ?? '';
-    final content = notice['content']?.toString() ?? '';
+    final rawContent = _noticeContent(notice);
+    final content = _announcementHtmlToMarkdown(rawContent);
     final colors = context.colorScheme;
     return AlertDialog(
       title: title.isNotEmpty ? title : '平台公告',
@@ -286,6 +380,14 @@ class _QndxxAnnouncementDialog extends StatelessWidget {
               child: MarkdownBody(
                 data: content.isEmpty ? '暂无公告内容' : content,
                 selectable: true,
+                onTapLink: (text, href, title) {
+                  final uri = Uri.tryParse(href ?? '');
+                  if (uri != null &&
+                      (uri.scheme == 'https' || uri.scheme == 'http') &&
+                      uri.host.isNotEmpty) {
+                    unawaited(launchUrl(uri, mode: LaunchMode.externalApplication).then((_) {}));
+                  }
+                },
                 styleSheet: MarkdownStyleSheet(
                   p: TextStyle(
                     color: colors.onSurfaceVariant,
