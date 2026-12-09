@@ -5,7 +5,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 const qndxxReleaseVersion = '6.6.6.4';
 
 String qndxxFullVersion(PackageInfo info) =>
-    '$qndxxReleaseVersion+${info.buildNumber}';
+    '${info.version}+${info.buildNumber}';
 
 String qndxxUserAgent(String version, {required String platform}) =>
     'QNDXX/v$version clash-verge Platform/$platform';
