@@ -68,8 +68,6 @@ android {
             isShrinkResources = true
             if (hasReleaseSigning) {
                 signingConfig = signingConfigs.getByName("release")
-            } else {
-                signingConfig = signingConfigs.getByName("debug")
             }
 
             proguardFiles(
@@ -96,6 +94,18 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+// Never produce a release APK/AAB with the machine-specific debug certificate.
+gradle.taskGraph.whenReady {
+    val requestsReleaseArtifact = allTasks.any {
+        it.path == ":app:assembleRelease" || it.path == ":app:bundleRelease"
+    }
+    if (requestsReleaseArtifact && !hasReleaseSigning) {
+        throw GradleException(
+            "Android release signing is not configured. Supply the fixed keystore and signing properties; debug signing is forbidden.",
+        )
+    }
 }
 
 dependencies {
