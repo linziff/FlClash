@@ -335,7 +335,7 @@ jobs:
           exit 1
 
   release:
-    if: github.event_name == 'workflow_dispatch' && inputs.publish_release == true
+    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish_release == true)
     name: Publish GitHub Release
     needs: [android, windows, macos, analyze]
     runs-on: ubuntu-latest
