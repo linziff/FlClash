@@ -301,17 +301,6 @@ jobs:
       - run: flutter pub get
       - name: Format QNDXX sources
         run: dart format lib/main.dart lib/providers/actions/profiles.dart lib/common/package.dart lib/views/profiles/profiles.dart lib/views/about.dart lib/views/dashboard/widgets/qndxx_announcements.dart lib/xboard test/xboard tool/prepare_qndxx_assets.dart
-      - name: Commit resolved dependency lockfile
-        if: github.ref == 'refs/heads/qndxx/qndxx'
-        shell: bash
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f pubspec.lock lib/main.dart lib/providers/actions/profiles.dart lib/common/package.dart lib/views/profiles/profiles.dart lib/views/about.dart lib/xboard test/xboard tool/prepare_qndxx_assets.dart
-          if ! git diff --cached --quiet; then
-            git commit -m "chore(qndxx): commit resolved dependency lockfile [skip ci]"
-            git push origin "HEAD:refs/heads/qndxx/qndxx"
-          fi
       - run: flutter analyze --no-fatal-infos
       - name: Run focused QNDXX configuration tests
         shell: bash
