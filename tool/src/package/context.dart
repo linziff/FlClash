@@ -33,9 +33,20 @@ class PackageContext {
   final String description;
   final String outputDirectory;
 
-  String get buildName => pubspecVersion.split('+').first;
-
   String get buildNumber => pubspecVersion.split('+').last;
+
+  /// Use the release tag's four-part app version as the native build name,
+  /// while keeping pubspec.yaml valid Flutter semver (X.Y.Z+BUILD).
+  /// Release tags encode the pubspec build number after '+', normalized to
+  /// '.': v6.6.6.4+20261209 becomes 6.6.6.4.20261209.
+  String get buildName {
+    final suffix = '.$buildNumber';
+    if (version.endsWith(suffix)) {
+      return version.substring(0, version.length - suffix.length);
+    }
+    // Nightly builds retain the legal pubspec version as their build name.
+    return pubspecVersion.split('+').first;
+  }
 
   String path(String relative) => p.join(root, relative);
 
