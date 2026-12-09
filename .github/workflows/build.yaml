@@ -420,12 +420,34 @@ jobs:
 
       - name: Setup Android Signing
         if: startsWith(matrix.platform,'android')
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          echo "${{ secrets.KEYSTORE }}" | base64 --decode > android/app/keystore.jks
+          set -euo pipefail
+          for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEY_ALIAS ANDROID_STORE_PASSWORD ANDROID_KEY_PASSWORD; do
+            if [ -z "${!name:-}" ]; then
+              echo "::error::Required GitHub Actions secret $name is missing."
+              exit 1
+            fi
+          done
+
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/keystore.jks
+          test -s android/app/keystore.jks
+
+          expected_fingerprint="49:52:16:A0:D3:9B:5B:01:D5:9E:30:1A:38:E7:44:17:31:77:2C:B9:6D:F3:D8:BD:25:D2:C0:52:B4:AA:C7:BF"
+          actual_fingerprint="$(keytool -list -v -keystore android/app/keystore.jks -alias "$ANDROID_KEY_ALIAS" -storepass "$ANDROID_STORE_PASSWORD" | sed -n 's/^[[:space:]]*SHA256: //p' | head -n 1)"
+          if [ -z "$actual_fingerprint" ] || [ "$(printf '%s' "$actual_fingerprint" | tr '[:lower:]' '[:upper:]')" != "$expected_fingerprint" ]; then
+            echo "::error::Android signing certificate fingerprint does not match the approved fixed certificate."
+            exit 1
+          fi
+
           {
-            echo "keyAlias=${{ secrets.KEY_ALIAS }}"
-            echo "storePassword=${{ secrets.STORE_PASSWORD }}"
-            echo "keyPassword=${{ secrets.KEY_PASSWORD }}"
+            echo "keyAlias=$ANDROID_KEY_ALIAS"
+            echo "storePassword=$ANDROID_STORE_PASSWORD"
+            echo "keyPassword=$ANDROID_KEY_PASSWORD"
           } >> android/local.properties
 
       - name: Setup Go
