@@ -261,6 +261,11 @@ class _QndxxAnnouncementBannerState extends State<QndxxAnnouncementBanner> {
           .toString();
 
   bool _hasPopupTag(Map<String, dynamic> notice) {
+    if (notice['popup'] == true ||
+        notice['is_popup'] == true ||
+        notice['isPopup'] == true) {
+      return true;
+    }
     final values = <String>[];
     void collect(dynamic value) {
       if (value is Map) {
@@ -279,7 +284,7 @@ class _QndxxAnnouncementBannerState extends State<QndxxAnnouncementBanner> {
 
     for (final key in [
       'tag', 'tags', 'type', 'category', 'label', 'notice_type',
-      'display_type', 'popup', 'is_popup', 'show_type', 'style',
+      'display_type', 'popup', 'is_popup', 'isPopup', 'show_type', 'style', 'title', 'name',
     ]) {
       collect(notice[key]);
     }
