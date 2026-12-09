@@ -258,7 +258,7 @@ class _QndxxAnnouncementBannerState extends State<QndxxAnnouncementBanner> {
       collect(notice[key]);
     }
     final tagPattern = RegExp(
-      r'(^|[,，;；|/\\s\\[\\]【】])(弹窗|弹窗公告|popup|modal|fullscreen|full-screen)($|[,，;；|/\\s\\[\\]【】])',
+      r'(^|[,，;；|/\s\[\]【】])(弹窗|弹窗公告|popup|modal|fullscreen|full-screen)($|[,，;；|/\s\[\]【】])',
       caseSensitive: false,
     );
     return values.any((value) => tagPattern.hasMatch(value.trim()));
