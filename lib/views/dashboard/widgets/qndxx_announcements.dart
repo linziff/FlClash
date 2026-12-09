@@ -4,7 +4,7 @@ import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/views/dashboard/widgets/card.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
-import 'package:flutter/material.dart' show Icons, IconData;
+import 'package:flutter/material.dart' show AlertDialog, AppBar, Dialog, FilledButton, IconButton, Icons, IconData, OutlinedButton, Scaffold, showDialog;
 import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -151,6 +151,7 @@ class QndxxAnnouncementBanner extends StatefulWidget {
 
 class _QndxxAnnouncementBannerState extends State<QndxxAnnouncementBanner> {
   static final Set<String> _shownNodeAnnouncements = <String>{};
+  static final Set<String> _shownPopupAnnouncements = <String>{};
   final _service = QndxxXboardService.instance;
   List<Map<String, dynamic>> _notices = const [];
   Timer? _timer;
@@ -198,9 +199,21 @@ class _QndxxAnnouncementBannerState extends State<QndxxAnnouncementBanner> {
           if (mounted) setState(() => _index = (_index + 1) % _notices.length);
         });
       }
-      final nodeNotices = notices.where(_hasNodeTag).toList();
-      if (nodeNotices.isNotEmpty) {
+      final popupNotices = notices.where(_hasPopupTag).toList();
+      final nodeNotices = notices
+          .where((notice) => _hasNodeTag(notice) && !_hasPopupTag(notice))
+          .toList();
+      if (popupNotices.isNotEmpty || nodeNotices.isNotEmpty) {
         WidgetsBinding.instance.addPostFrameCallback((_) async {
+          final unseenPopups = popupNotices
+              .where((notice) =>
+                  !_shownPopupAnnouncements.contains(_noticeKey(notice)))
+              .toList();
+          if (unseenPopups.isNotEmpty && mounted) {
+            unseenPopups.forEach((notice) =>
+                _shownPopupAnnouncements.add(_noticeKey(notice)));
+            await _showPopupNotices(unseenPopups);
+          }
           for (final nodeNotice in nodeNotices) {
             if (!mounted) break;
             if (_shownNodeAnnouncements.add(_noticeKey(nodeNotice))) {
@@ -223,6 +236,33 @@ class _QndxxAnnouncementBannerState extends State<QndxxAnnouncementBanner> {
   String _noticeKey(Map<String, dynamic> notice) =>
       (notice['id'] ?? notice['title'] ?? notice['content'] ?? notice.hashCode)
           .toString();
+
+  bool _hasPopupTag(Map<String, dynamic> notice) {
+    final values = <String>[];
+    void collect(dynamic value) {
+      if (value is Map) {
+        for (final entry in value.entries) {
+          values.add(entry.key.toString());
+          collect(entry.value);
+        }
+      } else if (value is Iterable) {
+        for (final item in value) {
+          collect(item);
+        }
+      } else if (value != null) {
+        values.add(value.toString());
+      }
+    }
+
+    for (final key in ['tag', 'tags', 'type', 'category', 'label']) {
+      collect(notice[key]);
+    }
+    final tagPattern = RegExp(
+      r'(^|[,，;；|/\\s\\[\\]【】])(弹窗|弹窗公告|popup|modal|fullscreen|full-screen)($|[,，;；|/\\s\\[\\]【】])',
+      caseSensitive: false,
+    );
+    return values.any((value) => tagPattern.hasMatch(value.trim()));
+  }
 
   bool _hasNodeTag(Map<String, dynamic> notice) {
     final normalizedTags = <String>[];
@@ -257,10 +297,27 @@ class _QndxxAnnouncementBannerState extends State<QndxxAnnouncementBanner> {
         RegExp(r'(^|\s)#节点($|\s)').hasMatch(taggedText);
   }
 
+  Future<void> _showPopupNotices(
+    List<Map<String, dynamic>> notices,
+  ) async {
+    if (!mounted || notices.isEmpty) return;
+    await showDialog<void>(
+      context: context,
+      useRootNavigator: true,
+      barrierDismissible: false,
+      builder: (_) => _QndxxFullscreenAnnouncementDialog(notices: notices),
+    );
+  }
+
   Future<void> _showNotice(Map<String, dynamic> notice) async {
     await dialogs.showCommonDialog<void>(
       child: _QndxxAnnouncementDialog(notice: notice),
     );
+  }
+
+  void _changeNotice(int delta) {
+    if (_notices.length < 2) return;
+    setState(() => _index = (_index + delta + _notices.length) % _notices.length);
   }
 
   @override
@@ -268,48 +325,40 @@ class _QndxxAnnouncementBannerState extends State<QndxxAnnouncementBanner> {
     if (_notices.isEmpty) return const SizedBox.shrink();
     final notice = _notices[_index];
     final title = _noticeTitle(notice);
-    final content = _noticeContent(notice);
     final colors = context.colorScheme;
     return DashboardCard(
       padding: EdgeInsets.zero,
       child: Semantics(
         button: true,
-        label: '公告：${title.isNotEmpty ? title : content}',
-        child: GestureDetector(
-          onTap: () => _showNotice(notice),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-            child: Row(
-              children: [
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: colors.primaryContainer,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: SizedBox(
-                    width: 36,
-                    height: 36,
-                    child: Icon(
-                      _noticeIcon(notice),
-                      color: colors.onPrimaryContainer,
-                      size: 20,
-                    ),
+        label: '公告：${title.isNotEmpty ? title : _noticeContent(notice)}',
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+          child: Row(
+            children: [
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  color: colors.primaryContainer,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: SizedBox(
+                  width: 36,
+                  height: 36,
+                  child: Icon(
+                    _noticeIcon(notice),
+                    color: colors.onPrimaryContainer,
+                    size: 20,
                   ),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => _hasPopupTag(notice)
+                      ? _showPopupNotices([notice])
+                      : _showNotice(notice),
                   child: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 350),
-                    transitionBuilder: (child, animation) => FadeTransition(
-                      opacity: animation,
-                      child: SlideTransition(
-                        position: Tween<Offset>(
-                          begin: const Offset(0, 0.25),
-                          end: Offset.zero,
-                        ).animate(animation),
-                        child: child,
-                      ),
-                    ),
+                    duration: const Duration(milliseconds: 250),
                     child: Text(
                       title.isNotEmpty ? title : '平台公告',
                       key: ValueKey(_noticeKey(notice)),
@@ -323,11 +372,170 @@ class _QndxxAnnouncementBannerState extends State<QndxxAnnouncementBanner> {
                     ),
                   ),
                 ),
-                const SizedBox(width: 8),
-                Icon(Icons.chevron_right_rounded,
-                    color: colors.onSurfaceVariant, size: 20),
-              ],
-            ),
+              ),
+              const SizedBox(width: 4),
+              Text(
+                '${_index + 1}/${_notices.length}',
+                style: TextStyle(
+                  color: colors.onSurfaceVariant,
+                  fontSize: 11,
+                  fontFeatures: const [],
+                ),
+              ),
+              IconButton(
+                tooltip: '上一条公告',
+                visualDensity: VisualDensity.compact,
+                constraints: const BoxConstraints.tightFor(width: 34, height: 36),
+                padding: EdgeInsets.zero,
+                onPressed: _notices.length > 1 ? () => _changeNotice(-1) : null,
+                icon: const Icon(Icons.chevron_left_rounded, size: 21),
+              ),
+              IconButton(
+                tooltip: '下一条公告',
+                visualDensity: VisualDensity.compact,
+                constraints: const BoxConstraints.tightFor(width: 34, height: 36),
+                padding: EdgeInsets.zero,
+                onPressed: _notices.length > 1 ? () => _changeNotice(1) : null,
+                icon: const Icon(Icons.chevron_right_rounded, size: 21),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _QndxxFullscreenAnnouncementDialog extends StatefulWidget {
+  const _QndxxFullscreenAnnouncementDialog({required this.notices});
+
+  final List<Map<String, dynamic>> notices;
+
+  @override
+  State<_QndxxFullscreenAnnouncementDialog> createState() =>
+      _QndxxFullscreenAnnouncementDialogState();
+}
+
+class _QndxxFullscreenAnnouncementDialogState
+    extends State<_QndxxFullscreenAnnouncementDialog> {
+  int _index = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final notice = widget.notices[_index];
+    final title = _noticeTitle(notice);
+    final rawContent = _noticeContent(notice);
+    final content = _announcementHtmlToMarkdown(rawContent);
+    final colors = context.colorScheme;
+    return Dialog.fullscreen(
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(title.isEmpty ? '平台公告' : title),
+          leading: IconButton(
+            tooltip: '关闭公告',
+            onPressed: () => Navigator.of(context, rootNavigator: true).pop(),
+            icon: const Icon(Icons.close_rounded),
+          ),
+        ),
+        body: SafeArea(
+          child: Column(
+            children: [
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
+                  child: MarkdownBody(
+                    data: content.isEmpty ? '暂无公告内容' : content,
+                    selectable: true,
+                    onTapLink: (text, href, title) {
+                      final uri = Uri.tryParse(href ?? '');
+                      if (uri != null &&
+                          (uri.scheme == 'https' || uri.scheme == 'http') &&
+                          uri.host.isNotEmpty) {
+                        unawaited(launchUrl(
+                          uri,
+                          mode: LaunchMode.externalApplication,
+                        ).then((_) {}));
+                      }
+                    },
+                    styleSheet: MarkdownStyleSheet(
+                      p: TextStyle(
+                        color: colors.onSurfaceVariant,
+                        height: 1.7,
+                        fontSize: 15,
+                      ),
+                      h1: TextStyle(
+                        color: colors.onSurface,
+                        fontSize: 24,
+                        fontWeight: FontWeight.w800,
+                      ),
+                      h2: TextStyle(
+                        color: colors.onSurface,
+                        fontSize: 21,
+                        fontWeight: FontWeight.w700,
+                      ),
+                      h3: TextStyle(
+                        color: colors.onSurface,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                      ),
+                      listBullet: TextStyle(color: colors.primary),
+                      blockquoteDecoration: BoxDecoration(
+                        color: colors.surfaceContainerHighest,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      blockquotePadding: const EdgeInsets.all(12),
+                    ),
+                  ),
+                ),
+              ),
+              if (widget.notices.length > 1)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 18),
+                  child: Row(
+                    children: [
+                      Text(
+                        '${_index + 1}/${widget.notices.length}',
+                        style: TextStyle(color: colors.onSurfaceVariant),
+                      ),
+                      const Spacer(),
+                      OutlinedButton.icon(
+                        onPressed: _index > 0
+                            ? () => setState(() => _index--)
+                            : null,
+                        icon: const Icon(Icons.chevron_left_rounded),
+                        label: const Text('上一条'),
+                      ),
+                      const SizedBox(width: 10),
+                      FilledButton.icon(
+                        onPressed: _index < widget.notices.length - 1
+                            ? () => setState(() => _index++)
+                            : () => Navigator.of(
+                                  context,
+                                  rootNavigator: true,
+                                ).pop(),
+                        icon: Icon(_index < widget.notices.length - 1
+                            ? Icons.chevron_right_rounded
+                            : Icons.check_rounded),
+                        label: Text(_index < widget.notices.length - 1
+                            ? '下一条'
+                            : '我知道了'),
+                      ),
+                    ],
+                  ),
+                )
+              else
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 18),
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: FilledButton(
+                      onPressed: () =>
+                          Navigator.of(context, rootNavigator: true).pop(),
+                      child: const Text('我知道了'),
+                    ),
+                  ),
+                ),
+            ],
           ),
         ),
       ),
