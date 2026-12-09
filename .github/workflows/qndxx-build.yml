@@ -242,6 +242,12 @@ jobs:
       - uses: actions/checkout@v4
         with:
           submodules: recursive
+      - name: Verify macOS ARM64 runner
+        if: matrix.arch == 'arm64'
+        run: |
+          echo "Runner: $RUNNER_NAME"
+          echo "Architecture: $(uname -m)"
+          test "$(uname -m)" = "arm64"
       - uses: actions/setup-go@v5
         with:
           go-version: ${{ env.GO_VERSION }}
