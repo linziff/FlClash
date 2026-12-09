@@ -5,6 +5,7 @@ import 'package:fl_clash/providers/providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fl_clash/xboard/qndxx_xboard_service.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_markdown/flutter_markdown.dart';
 
 /// Dedicated, theme-aware update page opened from the QNDXX account tab.
 class QndxxUpdateView extends ConsumerStatefulWidget {
@@ -258,6 +259,7 @@ class _QndxxUpdateViewState extends ConsumerState<QndxxUpdateView> {
                 message: releaseNotes,
                 color: colors.surfaceContainerLow,
                 foreground: colors.onSurface,
+                renderMarkdown: true,
               ),
             ],
             const SizedBox(height: 14),
@@ -323,6 +325,7 @@ class _InfoCard extends StatelessWidget {
     required this.message,
     required this.color,
     required this.foreground,
+    this.renderMarkdown = false,
   });
 
   final IconData icon;
@@ -330,6 +333,7 @@ class _InfoCard extends StatelessWidget {
   final String message;
   final Color color;
   final Color foreground;
+  final bool renderMarkdown;
 
   @override
   Widget build(BuildContext context) {
@@ -358,10 +362,29 @@ class _InfoCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 10),
-            SelectableText(
-              message,
-              style: TextStyle(color: foreground, height: 1.5),
-            ),
+            if (renderMarkdown)
+              MarkdownBody(
+                data: message,
+                selectable: true,
+                onTapLink: (text, href, title) {
+                  final uri = Uri.tryParse(href ?? '');
+                  if (uri != null &&
+                      (uri.scheme == 'https' || uri.scheme == 'http') &&
+                      uri.host.isNotEmpty) {
+                    dialogs.openUrl(uri.toString());
+                  }
+                },
+                styleSheet: MarkdownStyleSheet(
+                  p: TextStyle(color: foreground, height: 1.5),
+                  a: TextStyle(color: Theme.of(context).colorScheme.primary),
+                  strong: TextStyle(color: foreground, fontWeight: FontWeight.w700),
+                ),
+              )
+            else
+              SelectableText(
+                message,
+                style: TextStyle(color: foreground, height: 1.5),
+              ),
           ],
         ),
       ),
