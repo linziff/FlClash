@@ -23,7 +23,7 @@ env:
   FLUTTER_VERSION: "3.50.0"
   GO_VERSION: "1.27.1"
   NDK_VERSION: "r28c"
-  QNDXX_VERSION: "6.6.6.3"
+  QNDXX_VERSION: "6.6.6.4"
   QNDXX_BUILD_DATE: "20261209"
   # Retry Go module downloads through a fallback proxy when the primary proxy has transient HTTP/2 failures.
   # Android Maven Central mirror fallback is configured in android/settings.gradle.kts and android/build.gradle.kts.
@@ -352,7 +352,15 @@ jobs:
           tag_name: v${{ env.QNDXX_VERSION }}+${{ env.QNDXX_BUILD_DATE }}
           target_commitish: ${{ github.sha }}
           name: 青年大学习 QNDXX v${{ env.QNDXX_VERSION }}+${{ env.QNDXX_BUILD_DATE }}
-          generate_release_notes: true
+          generate_release_notes: false
+          body: |
+            ## 青年大学习 6.6.6.4
+
+            - 修正应用内当前版本号显示，统一为 6.6.6.4+20261209。
+            - 修复更新内容显示，正确渲染 Markdown 并提供可点击的 GitHub 完整变更链接。
+            - 修复带有“弹窗”标签的公告识别与自动全屏展示。
+            - 修复公告详情内容提取，兼容常见 HTML、文本及嵌套字段，避免打开后空白。
+            - 保留公告手动上一条/下一条切换与全屏逐条浏览。
           fail_on_unmatched_files: true
           overwrite_files: true
           files: |
