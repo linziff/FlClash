@@ -5,6 +5,12 @@ on:
     branches:
       - qndxx/qndxx
   workflow_dispatch:
+    inputs:
+      publish_release:
+        description: "Publish a GitHub Release after all platform builds pass"
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -57,6 +63,37 @@ jobs:
         with:
           workspaces: plugins/rust_api/rust
       - uses: gradle/actions/setup-gradle@v4
+      - name: Setup fixed Android release signing
+        shell: bash
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEY_ALIAS ANDROID_STORE_PASSWORD ANDROID_KEY_PASSWORD; do
+            if [[ -z "${!name:-}" ]]; then
+              echo "::error::Required Android signing secret $name is missing."
+              exit 1
+            fi
+          done
+
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/keystore.jks
+          test -s android/app/keystore.jks
+
+          actual_fingerprint="$(keytool -list -v -keystore android/app/keystore.jks -alias "$ANDROID_KEY_ALIAS" -storepass "$ANDROID_STORE_PASSWORD" | sed -n 's/^[[:space:]]*SHA256: //p' | head -n 1 | tr -d ':' | tr '[:lower:]' '[:upper:]')"
+          expected_fingerprint="495216A0D39B5B01D59E301A38E7441731772CB96DF3D8BD25D2C052B4AAC7BF"
+          if [[ "$actual_fingerprint" != "$expected_fingerprint" ]]; then
+            echo "::error::Android keystore certificate fingerprint does not match the pinned release certificate."
+            exit 1
+          fi
+
+          {
+            printf 'keyAlias=%s\n' "$ANDROID_KEY_ALIAS"
+            printf 'storePassword=%s\n' "$ANDROID_STORE_PASSWORD"
+            printf 'keyPassword=%s\n' "$ANDROID_KEY_PASSWORD"
+          } >> android/local.properties
       - name: Fetch CA certificates
         run: curl -fsSL --retry 3 https://curl.se/ca/cacert.pem -o core/Clash.Meta/component/ca/ca-certificates.crt
       - name: Resolve dependencies
@@ -297,6 +334,7 @@ jobs:
           exit 1
 
   release:
+    if: github.event_name == 'workflow_dispatch' && inputs.publish_release == true
     name: Publish GitHub Release
     needs: [android, windows, macos, analyze]
     runs-on: ubuntu-latest
