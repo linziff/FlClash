@@ -2,9 +2,9 @@ import 'dart:async';
 
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/views/dashboard/widgets/card.dart';
-import 'package:fl_clash/widgets/widgets.dart' hide AlertDialog, AppBar, FilledButton, IconButton, OutlinedButton, Scaffold;
+import 'package:fl_clash/widgets/widgets.dart' hide AlertDialog, AppBar, FilledButton, IconButton, OutlinedButton, Scaffold, VisualDensity;
 import 'package:flutter/widgets.dart';
-import 'package:flutter/material.dart' show AlertDialog, AppBar, Dialog, FilledButton, IconButton, Icons, IconData, OutlinedButton, Scaffold, showDialog;
+import 'package:flutter/material.dart' show AlertDialog, AppBar, Dialog, FilledButton, IconButton, Icons, IconData, OutlinedButton, Scaffold, VisualDensity, showDialog;
 import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -555,14 +555,14 @@ class _QndxxAnnouncementDialog extends StatelessWidget {
     final content = _announcementHtmlToMarkdown(rawContent);
     final colors = context.colorScheme;
     return AlertDialog(
-      title: title.isNotEmpty ? title : '平台公告',
+      title: Text(title.isNotEmpty ? title : '平台公告'),
       actions: [
         FilledButton(
           onPressed: () => Navigator.of(context).pop(),
           child: const Text('我知道了'),
         ),
       ],
-      child: Column(
+      content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
