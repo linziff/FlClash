@@ -106,8 +106,31 @@ String _noticeTitle(Map<String, dynamic> notice) =>
     (notice['title'] ?? notice['name'] ?? '平台公告').toString().trim();
 
 String _noticeContent(Map<String, dynamic> notice) {
-  for (final key in ['content', 'message', 'description', 'body', 'text']) {
-    final value = notice[key]?.toString().trim() ?? '';
+  String extract(dynamic value) {
+    if (value == null) return '';
+    if (value is String || value is num || value is bool) {
+      return value.toString().trim();
+    }
+    if (value is Map) {
+      for (final key in [
+        'html', 'content', 'message', 'description', 'body', 'text', 'value',
+      ]) {
+        final nested = extract(value[key]);
+        if (nested.isNotEmpty) return nested;
+      }
+      return '';
+    }
+    if (value is Iterable) {
+      return value.map(extract).where((item) => item.isNotEmpty).join('\\n');
+    }
+    return '';
+  }
+
+  for (final key in [
+    'content', 'message', 'description', 'body', 'text', 'html',
+    'detail', 'notice', 'data',
+  ]) {
+    final value = extract(notice[key]);
     if (value.isNotEmpty) return value;
   }
   return '';
@@ -254,14 +277,23 @@ class _QndxxAnnouncementBannerState extends State<QndxxAnnouncementBanner> {
       }
     }
 
-    for (final key in ['tag', 'tags', 'type', 'category', 'label']) {
+    for (final key in [
+      'tag', 'tags', 'type', 'category', 'label', 'notice_type',
+      'display_type', 'popup', 'is_popup', 'show_type', 'style',
+    ]) {
       collect(notice[key]);
     }
-    final tagPattern = RegExp(
-      r'(^|[,，;；|/\s\[\]【】])(弹窗|弹窗公告|popup|modal|fullscreen|full-screen)($|[,，;；|/\s\[\]【】])',
-      caseSensitive: false,
-    );
-    return values.any((value) => tagPattern.hasMatch(value.trim()));
+    // XBoard deployments represent tags inconsistently: a plain string,
+    // JSON-like list, translated label, or a key/value map. Match the tag
+    // token itself rather than requiring punctuation boundaries.
+    return values.any((value) {
+      final normalized = value.trim().toLowerCase().replaceAll('_', '-');
+      return normalized.contains('弹窗') ||
+          normalized.contains('popup') ||
+          normalized.contains('modal') ||
+          normalized.contains('fullscreen') ||
+          normalized.contains('full-screen');
+    });
   }
 
   bool _hasNodeTag(Map<String, dynamic> notice) {
