@@ -347,8 +347,12 @@ class _QndxxAnnouncementBannerState extends State<QndxxAnnouncementBanner> {
   }
 
   Future<void> _showNotice(Map<String, dynamic> notice) async {
-    await dialogs.showCommonDialog<void>(
-      child: _QndxxAnnouncementDialog(notice: notice),
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      useRootNavigator: true,
+      barrierDismissible: true,
+      builder: (_) => _QndxxAnnouncementDialog(notice: notice),
     );
   }
 
@@ -368,9 +372,16 @@ class _QndxxAnnouncementBannerState extends State<QndxxAnnouncementBanner> {
       child: Semantics(
         button: true,
         label: '公告：${title.isNotEmpty ? title : _noticeContent(notice)}',
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-          child: Row(
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(16),
+            onTap: () => _hasPopupTag(notice)
+                ? _showPopupNotices([notice])
+                : _showNotice(notice),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+              child: Row(
             children: [
               DecoratedBox(
                 decoration: BoxDecoration(
@@ -389,12 +400,7 @@ class _QndxxAnnouncementBannerState extends State<QndxxAnnouncementBanner> {
               ),
               const SizedBox(width: 10),
               Expanded(
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => _hasPopupTag(notice)
-                      ? _showPopupNotices([notice])
-                      : _showNotice(notice),
-                  child: AnimatedSwitcher(
+                child: AnimatedSwitcher(
                     duration: const Duration(milliseconds: 250),
                     child: Text(
                       title.isNotEmpty ? title : '平台公告',
@@ -436,6 +442,8 @@ class _QndxxAnnouncementBannerState extends State<QndxxAnnouncementBanner> {
                 icon: const Icon(Icons.chevron_right_rounded, size: 21),
               ),
             ],
+              ),
+            ),
           ),
         ),
       ),
