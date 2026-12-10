@@ -23,7 +23,7 @@ env:
   FLUTTER_VERSION: "3.50.0"
   GO_VERSION: "1.27.1"
   NDK_VERSION: "r28c"
-  QNDXX_VERSION: "6.6.6.5"
+  QNDXX_VERSION: "6.6.7"
   QNDXX_BUILD_DATE: "20261210"
   # Retry Go module downloads through a fallback proxy when the primary proxy has transient HTTP/2 failures.
   # Android Maven Central mirror fallback is configured in android/settings.gradle.kts and android/build.gradle.kts.
@@ -351,7 +351,7 @@ jobs:
           body: |
             解决了一些已知问题。
 
-            版本对比：6.6.6.4+20261209 → 6.6.6.5+20261210
+            版本对比：6.6.6.4+20261209 → 6.6.7+20261210
           fail_on_unmatched_files: true
           overwrite_files: true
           files: |
