@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:fl_clash/views/dashboard/widgets/card.dart';
 import 'package:fl_clash/widgets/widgets.dart' hide AlertDialog, AppBar, FilledButton, IconButton, OutlinedButton, Scaffold, VisualDensity;
 import 'package:flutter/widgets.dart';
-import 'package:flutter/material.dart' show AlertDialog, AppBar, Dialog, FilledButton, IconButton, Icons, IconData, OutlinedButton, Scaffold, VisualDensity, InkWell, Material, showDialog;
+import 'package:flutter/material.dart' show AlertDialog, AppBar, Dialog, FilledButton, IconButton, Icons, IconData, OutlinedButton, Scaffold, VisualDensity, InkWell, Material, MaterialPageRoute, Colors;
 import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -337,21 +337,30 @@ class _QndxxAnnouncementBannerState extends State<QndxxAnnouncementBanner> {
     List<Map<String, dynamic>> notices,
   ) async {
     if (!mounted || notices.isEmpty) return;
-    await showDialog<void>(
-      context: context,
-      useRootNavigator: true,
-      barrierDismissible: false,
-      builder: (_) => _QndxxFullscreenAnnouncementDialog(notices: notices),
+    FocusManager.instance.primaryFocus?.unfocus();
+    await Navigator.of(context, rootNavigator: true).push<void>(
+      MaterialPageRoute<void>(
+        fullscreenDialog: true,
+        builder: (_) => _QndxxFullscreenAnnouncementDialog(notices: notices),
+      ),
     );
   }
 
   Future<void> _showNotice(Map<String, dynamic> notice) async {
     if (!mounted) return;
-    await showDialog<void>(
-      context: context,
-      useRootNavigator: true,
-      barrierDismissible: true,
-      builder: (_) => _QndxxAnnouncementDialog(notice: notice),
+    FocusManager.instance.primaryFocus?.unfocus();
+    await Navigator.of(context, rootNavigator: true).push<void>(
+      MaterialPageRoute<void>(
+        fullscreenDialog: true,
+        builder: (_) => Scaffold(
+          backgroundColor: Colors.black54,
+          body: SafeArea(
+            child: Center(
+              child: _QndxxAnnouncementDialog(notice: notice),
+            ),
+          ),
+        ),
+      ),
     );
   }
 
