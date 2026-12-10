@@ -1,9 +1,10 @@
 import 'dart:async';
 
+import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/views/dashboard/widgets/card.dart';
 import 'package:fl_clash/widgets/widgets.dart' hide AlertDialog, AppBar, Colors, FilledButton, IconButton, OutlinedButton, Scaffold, VisualDensity;
 import 'package:flutter/widgets.dart';
-import 'package:flutter/material.dart' show AlertDialog, AppBar, Dialog, FilledButton, IconButton, Icons, IconData, OutlinedButton, VisualDensity, InkWell, Material, showDialog;
+import 'package:flutter/material.dart' show IconButton, Icons, IconData, InkWell, Material, VisualDensity;
 import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -338,22 +339,20 @@ class _QndxxAnnouncementBannerState extends State<QndxxAnnouncementBanner> {
   ) async {
     if (!mounted || notices.isEmpty) return;
     FocusManager.instance.primaryFocus?.unfocus();
-    await showDialog<void>(
+    await dialogs.showCommonDialog<void>(
       context: context,
-      useRootNavigator: false,
-      barrierDismissible: false,
-      builder: (_) => _QndxxPopupAnnouncementDialog(notices: notices),
+      dismissible: false,
+      child: _QndxxPopupAnnouncementDialog(notices: notices),
     );
   }
 
   Future<void> _showNotice(Map<String, dynamic> notice) async {
     if (!mounted) return;
     FocusManager.instance.primaryFocus?.unfocus();
-    await showDialog<void>(
+    await dialogs.showCommonDialog<void>(
       context: context,
-      useRootNavigator: false,
-      barrierDismissible: true,
-      builder: (_) => _QndxxAnnouncementDialog(notice: notice),
+      dismissible: true,
+      child: _QndxxAnnouncementDialog(notice: notice),
     );
   }
 
@@ -476,126 +475,94 @@ class _QndxxPopupAnnouncementDialogState
     // Popup-tagged announcements use the same compact modal treatment as
     // ordinary announcements and update prompts; they must never take over
     // the whole application window.
-    return Dialog(
-      insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+    return AlertDialog(
+      title: title.isEmpty ? '平台公告' : title,
+      actions: [
+        if (widget.notices.length > 1)
+          TextButton(
+            onPressed: _index > 0 ? () => setState(() => _index--) : null,
+            child: const Text('上一条'),
+          ),
+        TextButton(
+          onPressed: widget.notices.length > 1 &&
+                  _index < widget.notices.length - 1
+              ? () => setState(() => _index++)
+              : () => Navigator.of(context).pop(),
+          child: Text(
+            widget.notices.length > 1 &&
+                    _index < widget.notices.length - 1
+                ? '下一条'
+                : '我知道了',
+          ),
+        ),
+      ],
       child: ConstrainedBox(
         constraints: BoxConstraints(
           maxWidth: 560,
-          maxHeight: screenHeight * 0.78,
+          maxHeight: screenHeight * 0.68,
         ),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(22, 18, 22, 16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      title.isEmpty ? '平台公告' : title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                            color: colors.onSurface,
-                            fontWeight: FontWeight.w700,
-                          ),
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: '关闭公告',
-                    onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.close_rounded),
-                  ),
-                ],
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (widget.notices.length > 1)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Text(
+                  '${_index + 1}/${widget.notices.length}',
+                  style: TextStyle(color: colors.onSurfaceVariant),
+                ),
               ),
-              const SizedBox(height: 8),
-              Flexible(
-                fit: FlexFit.loose,
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: MarkdownBody(
-                    data: content.isEmpty ? '暂无公告内容' : content,
-                    selectable: true,
-                    onTapLink: (text, href, linkTitle) {
-                      final uri = Uri.tryParse(href ?? '');
-                      if (uri != null &&
-                          (uri.scheme == 'https' || uri.scheme == 'http') &&
-                          uri.host.isNotEmpty) {
-                        unawaited(launchUrl(
-                          uri,
-                          mode: LaunchMode.externalApplication,
-                        ));
-                      }
-                    },
-                    styleSheet: MarkdownStyleSheet(
-                      p: TextStyle(
-                        color: colors.onSurfaceVariant,
-                        height: 1.65,
-                        fontSize: 14,
-                      ),
-                      h1: TextStyle(
-                        color: colors.onSurface,
-                        fontSize: 22,
-                        fontWeight: FontWeight.w800,
-                      ),
-                      h2: TextStyle(
-                        color: colors.onSurface,
-                        fontSize: 19,
-                        fontWeight: FontWeight.w700,
-                      ),
-                      h3: TextStyle(
-                        color: colors.onSurface,
-                        fontSize: 17,
-                        fontWeight: FontWeight.w700,
-                      ),
-                      listBullet: TextStyle(color: colors.primary),
-                      blockquoteDecoration: BoxDecoration(
-                        color: colors.surfaceContainerHighest,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      blockquotePadding: const EdgeInsets.all(12),
+            Flexible(
+              fit: FlexFit.loose,
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: MarkdownBody(
+                  data: content.isEmpty ? '暂无公告内容' : content,
+                  selectable: true,
+                  onTapLink: (text, href, linkTitle) {
+                    final uri = Uri.tryParse(href ?? '');
+                    if (uri != null &&
+                        (uri.scheme == 'https' || uri.scheme == 'http') &&
+                        uri.host.isNotEmpty) {
+                      unawaited(launchUrl(
+                        uri,
+                        mode: LaunchMode.externalApplication,
+                      ));
+                    }
+                  },
+                  styleSheet: MarkdownStyleSheet(
+                    p: TextStyle(
+                      color: colors.onSurfaceVariant,
+                      height: 1.65,
+                      fontSize: 14,
                     ),
+                    h1: TextStyle(
+                      color: colors.onSurface,
+                      fontSize: 22,
+                      fontWeight: FontWeight.w800,
+                    ),
+                    h2: TextStyle(
+                      color: colors.onSurface,
+                      fontSize: 19,
+                      fontWeight: FontWeight.w700,
+                    ),
+                    h3: TextStyle(
+                      color: colors.onSurface,
+                      fontSize: 17,
+                      fontWeight: FontWeight.w700,
+                    ),
+                    listBullet: TextStyle(color: colors.primary),
+                    blockquoteDecoration: BoxDecoration(
+                      color: colors.surfaceContainerHighest,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    blockquotePadding: const EdgeInsets.all(12),
                   ),
                 ),
               ),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  if (widget.notices.length > 1)
-                    Text(
-                      '${_index + 1}/${widget.notices.length}',
-                      style: TextStyle(color: colors.onSurfaceVariant),
-                    ),
-                  const Spacer(),
-                  if (widget.notices.length > 1) ...[
-                    OutlinedButton.icon(
-                      onPressed: _index > 0
-                          ? () => setState(() => _index--)
-                          : null,
-                      icon: const Icon(Icons.chevron_left_rounded),
-                      label: const Text('上一条'),
-                    ),
-                    const SizedBox(width: 8),
-                    FilledButton(
-                      onPressed: _index < widget.notices.length - 1
-                          ? () => setState(() => _index++)
-                          : () => Navigator.of(context).pop(),
-                      child: Text(
-                        _index < widget.notices.length - 1
-                            ? '下一条'
-                            : '我知道了',
-                      ),
-                    ),
-                  ] else
-                    FilledButton(
-                      onPressed: () => Navigator.of(context).pop(),
-                      child: const Text('我知道了'),
-                    ),
-                ],
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -614,81 +581,61 @@ class _QndxxAnnouncementDialog extends StatelessWidget {
     final content = _announcementHtmlToMarkdown(rawContent);
     final colors = context.colorScheme;
     return AlertDialog(
-      title: Text(title.isNotEmpty ? title : '平台公告'),
+      title: title.isNotEmpty ? title : '平台公告',
       actions: [
-        FilledButton(
+        TextButton(
           onPressed: () => Navigator.of(context).pop(),
           child: const Text('我知道了'),
         ),
       ],
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          DecoratedBox(
-            decoration: BoxDecoration(
-              color: colors.primaryContainer,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: SizedBox(
-              width: 38,
-              height: 38,
-              child: Icon(
-                Icons.campaign_rounded,
-                color: colors.onPrimaryContainer,
-                size: 21,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 520, maxHeight: 440),
+        child: SingleChildScrollView(
+          child: MarkdownBody(
+            data: content.isEmpty ? '暂无公告内容' : content,
+            selectable: true,
+            onTapLink: (text, href, linkTitle) {
+              final uri = Uri.tryParse(href ?? '');
+              if (uri != null &&
+                  (uri.scheme == 'https' || uri.scheme == 'http') &&
+                  uri.host.isNotEmpty) {
+                unawaited(launchUrl(
+                  uri,
+                  mode: LaunchMode.externalApplication,
+                ));
+              }
+            },
+            styleSheet: MarkdownStyleSheet(
+              p: TextStyle(
+                color: colors.onSurfaceVariant,
+                height: 1.6,
+                fontSize: 14,
               ),
+              h1: TextStyle(
+                color: colors.onSurface,
+                fontSize: 21,
+                fontWeight: FontWeight.w800,
+              ),
+              h2: TextStyle(
+                color: colors.onSurface,
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+              ),
+              h3: TextStyle(
+                color: colors.onSurface,
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+              ),
+              listBullet: TextStyle(color: colors.primary),
+              blockquoteDecoration: BoxDecoration(
+                color: colors.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              blockquotePadding: const EdgeInsets.all(12),
             ),
           ),
-          const SizedBox(height: 12),
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 520, maxHeight: 440),
-            child: SingleChildScrollView(
-              child: MarkdownBody(
-                data: content.isEmpty ? '暂无公告内容' : content,
-                selectable: true,
-                onTapLink: (text, href, title) {
-                  final uri = Uri.tryParse(href ?? '');
-                  if (uri != null &&
-                      (uri.scheme == 'https' || uri.scheme == 'http') &&
-                      uri.host.isNotEmpty) {
-                    unawaited(launchUrl(uri, mode: LaunchMode.externalApplication).then((_) {}));
-                  }
-                },
-                styleSheet: MarkdownStyleSheet(
-                  p: TextStyle(
-                    color: colors.onSurfaceVariant,
-                    height: 1.6,
-                    fontSize: 14,
-                  ),
-                  h1: TextStyle(
-                    color: colors.onSurface,
-                    fontSize: 21,
-                    fontWeight: FontWeight.w800,
-                  ),
-                  h2: TextStyle(
-                    color: colors.onSurface,
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
-                  ),
-                  h3: TextStyle(
-                    color: colors.onSurface,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                  ),
-                  listBullet: TextStyle(color: colors.primary),
-                  blockquoteDecoration: BoxDecoration(
-                    color: colors.surfaceContainerHighest,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  blockquotePadding: const EdgeInsets.all(12),
-                ),
-              ),
-            ),
-          ),
-        ],
+        ),
       ),
-
     );
   }
 }
