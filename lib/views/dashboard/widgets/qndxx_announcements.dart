@@ -340,9 +340,9 @@ class _QndxxAnnouncementBannerState extends State<QndxxAnnouncementBanner> {
     FocusManager.instance.primaryFocus?.unfocus();
     await showDialog<void>(
       context: context,
-      useRootNavigator: true,
+      useRootNavigator: false,
       barrierDismissible: false,
-      builder: (_) => _QndxxFullscreenAnnouncementDialog(notices: notices),
+      builder: (_) => _QndxxPopupAnnouncementDialog(notices: notices),
     );
   }
 
@@ -351,7 +351,7 @@ class _QndxxAnnouncementBannerState extends State<QndxxAnnouncementBanner> {
     FocusManager.instance.primaryFocus?.unfocus();
     await showDialog<void>(
       context: context,
-      useRootNavigator: true,
+      useRootNavigator: false,
       barrierDismissible: true,
       builder: (_) => _QndxxAnnouncementDialog(notice: notice),
     );
@@ -451,18 +451,18 @@ class _QndxxAnnouncementBannerState extends State<QndxxAnnouncementBanner> {
   }
 }
 
-class _QndxxFullscreenAnnouncementDialog extends StatefulWidget {
-  const _QndxxFullscreenAnnouncementDialog({required this.notices});
+class _QndxxPopupAnnouncementDialog extends StatefulWidget {
+  const _QndxxPopupAnnouncementDialog({required this.notices});
 
   final List<Map<String, dynamic>> notices;
 
   @override
-  State<_QndxxFullscreenAnnouncementDialog> createState() =>
-      _QndxxFullscreenAnnouncementDialogState();
+  State<_QndxxPopupAnnouncementDialog> createState() =>
+      _QndxxPopupAnnouncementDialogState();
 }
 
-class _QndxxFullscreenAnnouncementDialogState
-    extends State<_QndxxFullscreenAnnouncementDialog> {
+class _QndxxPopupAnnouncementDialogState
+    extends State<_QndxxPopupAnnouncementDialog> {
   int _index = 0;
 
   @override
