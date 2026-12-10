@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:fl_clash/views/dashboard/widgets/card.dart';
-import 'package:fl_clash/widgets/widgets.dart' hide AlertDialog, AppBar, FilledButton, IconButton, OutlinedButton, Scaffold, VisualDensity;
+import 'package:fl_clash/widgets/widgets.dart' hide AlertDialog, AppBar, Colors, FilledButton, IconButton, OutlinedButton, Scaffold, VisualDensity;
 import 'package:flutter/widgets.dart';
 import 'package:flutter/material.dart' show AlertDialog, AppBar, Dialog, FilledButton, IconButton, Icons, IconData, OutlinedButton, Scaffold, VisualDensity, InkWell, Material, MaterialPageRoute, Colors;
 import 'package:flutter_markdown/flutter_markdown.dart';
