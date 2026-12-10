@@ -373,7 +373,7 @@ class _QndxxAnnouncementBannerState extends State<QndxxAnnouncementBanner> {
         button: true,
         label: '公告：${title.isNotEmpty ? title : _noticeContent(notice)}',
         child: Material(
-          color: Colors.transparent,
+          color: const Color(0x00000000),
           child: InkWell(
             borderRadius: BorderRadius.circular(16),
             onTap: () => _hasPopupTag(notice)
