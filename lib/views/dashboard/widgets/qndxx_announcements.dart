@@ -469,29 +469,55 @@ class _QndxxFullscreenAnnouncementDialogState
   Widget build(BuildContext context) {
     final notice = widget.notices[_index];
     final title = _noticeTitle(notice);
-    final rawContent = _noticeContent(notice);
-    final content = _announcementHtmlToMarkdown(rawContent);
+    final content = _announcementHtmlToMarkdown(_noticeContent(notice));
     final colors = context.colorScheme;
-    return Dialog.fullscreen(
-      child: Scaffold(
-        appBar: AppBar(
-          title: Text(title.isEmpty ? '平台公告' : title),
-          leading: IconButton(
-            tooltip: '关闭公告',
-            onPressed: () => Navigator.of(context, rootNavigator: true).pop(),
-            icon: const Icon(Icons.close_rounded),
-          ),
+    final screenHeight = MediaQuery.of(context).size.height;
+
+    // Popup-tagged announcements use the same compact modal treatment as
+    // ordinary announcements and update prompts; they must never take over
+    // the whole application window.
+    return Dialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: 560,
+          maxHeight: screenHeight * 0.78,
         ),
-        body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(22, 18, 22, 16),
           child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Expanded(
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      title.isEmpty ? '平台公告' : title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                            color: colors.onSurface,
+                            fontWeight: FontWeight.w700,
+                          ),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: '关闭公告',
+                    onPressed: () => Navigator.of(context).pop(),
+                    icon: const Icon(Icons.close_rounded),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Flexible(
+                fit: FlexFit.loose,
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
+                  padding: const EdgeInsets.only(bottom: 8),
                   child: MarkdownBody(
                     data: content.isEmpty ? '暂无公告内容' : content,
                     selectable: true,
-                    onTapLink: (text, href, title) {
+                    onTapLink: (text, href, linkTitle) {
                       final uri = Uri.tryParse(href ?? '');
                       if (uri != null &&
                           (uri.scheme == 'https' || uri.scheme == 'http') &&
@@ -499,28 +525,28 @@ class _QndxxFullscreenAnnouncementDialogState
                         unawaited(launchUrl(
                           uri,
                           mode: LaunchMode.externalApplication,
-                        ).then((_) {}));
+                        ));
                       }
                     },
                     styleSheet: MarkdownStyleSheet(
                       p: TextStyle(
                         color: colors.onSurfaceVariant,
-                        height: 1.7,
-                        fontSize: 15,
+                        height: 1.65,
+                        fontSize: 14,
                       ),
                       h1: TextStyle(
                         color: colors.onSurface,
-                        fontSize: 24,
+                        fontSize: 22,
                         fontWeight: FontWeight.w800,
                       ),
                       h2: TextStyle(
                         color: colors.onSurface,
-                        fontSize: 21,
+                        fontSize: 19,
                         fontWeight: FontWeight.w700,
                       ),
                       h3: TextStyle(
                         color: colors.onSurface,
-                        fontSize: 18,
+                        fontSize: 17,
                         fontWeight: FontWeight.w700,
                       ),
                       listBullet: TextStyle(color: colors.primary),
@@ -533,53 +559,41 @@ class _QndxxFullscreenAnnouncementDialogState
                   ),
                 ),
               ),
-              if (widget.notices.length > 1)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 18),
-                  child: Row(
-                    children: [
-                      Text(
-                        '${_index + 1}/${widget.notices.length}',
-                        style: TextStyle(color: colors.onSurfaceVariant),
-                      ),
-                      const Spacer(),
-                      OutlinedButton.icon(
-                        onPressed: _index > 0
-                            ? () => setState(() => _index--)
-                            : null,
-                        icon: const Icon(Icons.chevron_left_rounded),
-                        label: const Text('上一条'),
-                      ),
-                      const SizedBox(width: 10),
-                      FilledButton.icon(
-                        onPressed: _index < widget.notices.length - 1
-                            ? () => setState(() => _index++)
-                            : () => Navigator.of(
-                                  context,
-                                  rootNavigator: true,
-                                ).pop(),
-                        icon: Icon(_index < widget.notices.length - 1
-                            ? Icons.chevron_right_rounded
-                            : Icons.check_rounded),
-                        label: Text(_index < widget.notices.length - 1
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  if (widget.notices.length > 1)
+                    Text(
+                      '${_index + 1}/${widget.notices.length}',
+                      style: TextStyle(color: colors.onSurfaceVariant),
+                    ),
+                  const Spacer(),
+                  if (widget.notices.length > 1) ...[
+                    OutlinedButton.icon(
+                      onPressed: _index > 0
+                          ? () => setState(() => _index--)
+                          : null,
+                      icon: const Icon(Icons.chevron_left_rounded),
+                      label: const Text('上一条'),
+                    ),
+                    const SizedBox(width: 8),
+                    FilledButton(
+                      onPressed: _index < widget.notices.length - 1
+                          ? () => setState(() => _index++)
+                          : () => Navigator.of(context).pop(),
+                      child: Text(
+                        _index < widget.notices.length - 1
                             ? '下一条'
-                            : '我知道了'),
+                            : '我知道了',
                       ),
-                    ],
-                  ),
-                )
-              else
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 18),
-                  child: Align(
-                    alignment: Alignment.centerRight,
-                    child: FilledButton(
-                      onPressed: () =>
-                          Navigator.of(context, rootNavigator: true).pop(),
+                    ),
+                  ] else
+                    FilledButton(
+                      onPressed: () => Navigator.of(context).pop(),
                       child: const Text('我知道了'),
                     ),
-                  ),
-                ),
+                ],
+              ),
             ],
           ),
         ),
