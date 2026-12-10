@@ -1,7 +1,7 @@
 name: fl_clash
 description: QNDXX cross-platform network client based on FlClash v0.9.4 and Mihomo.
 publish_to: 'none'
-version: 6.6.6+20261209
+version: 6.6.6.5+20261210
 environment:
   sdk: '>=3.10.0 <4.0.0'
   flutter: '>=3.50.0'
