@@ -415,7 +415,6 @@ class _QndxxAnnouncementBannerState extends State<QndxxAnnouncementBanner> {
                     ),
                   ),
                 ),
-              ),
               const SizedBox(width: 4),
               Text(
                 '${_index + 1}/${_notices.length}',
