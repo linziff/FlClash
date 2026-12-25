@@ -1,3 +1,5 @@
+import groovy.json.JsonSlurper
+import org.gradle.process.ExecSpec
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import java.io.ByteArrayOutputStream
 import java.util.zip.ZipEntry
@@ -273,4 +275,178 @@ androidComponents {
 
 dependencies {
     implementation(files(bindCore.flatMap { it.classesJar }))
+}
+
+
+// Concord is built alongside the legacy Mihomo AAR only on the migration branch.
+// Enable explicitly with -PqndxxConcordCore=true; production builds stay unchanged.
+val qndxxConcordCoreEnabled =
+    providers.gradleProperty("qndxxConcordCore").map { it.toBoolean() }.getOrElse(false)
+
+val cargoExecutablePath =
+    providers.provider {
+        val name = if (isWindows) "cargo.exe" else "cargo"
+        val home = System.getProperty("user.home")
+        val searchPath =
+            System.getenv("PATH").orEmpty().split(File.pathSeparator) +
+                listOf("$home/.cargo/bin", "/opt/homebrew/bin", "/usr/local/bin")
+        searchPath.filter { it.isNotEmpty() }.map { File(it, name) }.firstOrNull { it.canExecute() }?.path
+            ?: throw GradleException("The Concord Android Core is built with Cargo; Rust must be installed")
+    }
+
+class ConcordCargoAbi(
+    val triple: String,
+    val abi: String,
+    val clangPrefix: String,
+)
+
+val concordCargoAbiByPlatform =
+    linkedMapOf(
+        "android-arm" to ConcordCargoAbi("armv7-linux-androideabi", "armeabi-v7a", "armv7a-linux-androideabi"),
+        "android-arm64" to ConcordCargoAbi("aarch64-linux-android", "arm64-v8a", "aarch64-linux-android"),
+        "android-x64" to ConcordCargoAbi("x86_64-linux-android", "x86_64", "x86_64-linux-android"),
+    )
+
+val concordCargoAbis =
+    (rootProject.findProperty("target-platform") as String?)
+        ?.split(",")
+        ?.map { concordCargoAbiByPlatform[it.trim()] ?: throw GradleException("No Concord Core for Flutter target platform $it") }
+        ?: concordCargoAbiByPlatform.values.toList()
+
+object ConcordNdk {
+    fun bin(ndk: File): File =
+        ndk.resolve("toolchains/llvm/prebuilt").listFiles()?.firstOrNull { it.isDirectory }?.resolve("bin")
+            ?: throw GradleException("The NDK at $ndk has no prebuilt toolchain")
+}
+
+abstract class ConcordCargoBuild : DefaultTask() {
+    @get:Inject
+    abstract val execOperations: ExecOperations
+
+    @get:Inject
+    abstract val fileSystemOperations: FileSystemOperations
+
+    @get:Internal
+    abstract val workspace: DirectoryProperty
+
+    @get:Internal
+    abstract val glue: DirectoryProperty
+
+    @get:Internal
+    abstract val cargoExecutable: Property<String>
+
+    @get:Internal
+    abstract val goExecutable: Property<String>
+
+    @get:Internal
+    abstract val checkoutDirectory: DirectoryProperty
+
+    @get:Input
+    abstract val abis: ListProperty<List<String>>
+
+    @get:Input
+    abstract val androidApi: Property<Int>
+
+    @get:Internal
+    abstract val ndkDirectory: DirectoryProperty
+
+    @get:Input
+    abstract val productName: Property<String>
+
+    @get:OutputDirectory
+    abstract val outputDirectory: DirectoryProperty
+
+    @TaskAction
+    fun build() {
+        val ndk = ndkDirectory.get().asFile
+        val bin = ConcordNdk.bin(ndk)
+        val host = bin.parentFile
+        val api = androidApi.get()
+        val checkout = checkoutDirectory.get().asFile.absoluteFile.normalize()
+        val target = workspace.get().asFile.resolve(
+            System.getenv("CARGO_TARGET_DIR")?.ifEmpty { null } ?: "target",
+        )
+        val built = mutableListOf<Pair<String, List<File>>>()
+
+        abis.get().forEach { (triple, abi, clangPrefix) ->
+            val underscored = triple.replace('-', '_')
+            val dist = temporaryDir.resolve("dist/$abi")
+            val clang = bin.resolve("$clangPrefix$api-clang").path
+            val toolchain = temporaryDir.resolve("$abi.toolchain.cmake")
+            toolchain.writeText(
+                """
+                set(ANDROID_ABI "$abi")
+                set(ANDROID_PLATFORM "android-$api")
+                include("${ndk.resolve("build/cmake/android.toolchain.cmake").path.replace('\\\\', '/')}")
+                """.trimIndent(),
+            )
+            val ndkEnvironment: ExecSpec.() -> Unit = {
+                environment("CARGO_TARGET_DIR", target.path)
+                environment("ANDROID_NDK_HOME", ndk.path)
+                environment("ANDROID_NDK_ROOT", ndk.path)
+                environment("CC_$underscored", clang)
+                environment("CXX_$underscored", "$clang++")
+                environment("AR_$underscored", bin.resolve("llvm-ar").path)
+                environment("CARGO_TARGET_${underscored.uppercase()}_LINKER", clang)
+                environment("CMAKE_TOOLCHAIN_FILE_$underscored", toolchain.path)
+                environment(
+                    "BINDGEN_EXTRA_CLANG_ARGS_$underscored",
+                    "--sysroot=${host.resolve("sysroot").path} --target=$clangPrefix$api",
+                )
+                environment("BORING_BSSL_RUST_CPPLIB", "c++_static")
+                environment("CONCORD_PRODUCT_NAME", productName.get())
+            }
+            execOperations.exec {
+                ndkEnvironment()
+                environment("GO", goExecutable.get())
+                workingDir(workspace)
+                commandLine(
+                    cargoExecutable.get(), "run", "--locked", "--target", "host-tuple", "-p", "xtask", "--",
+                    "dist", "--target", triple, "--out", dist.path, "--remap", "${checkout.path}=.",
+                )
+            }
+            execOperations.exec {
+                ndkEnvironment()
+                environment("CONCORD_LIB_DIR", dist.path)
+                workingDir(glue)
+                commandLine(cargoExecutable.get(), "build", "--release", "--locked", "--target", triple)
+            }
+            val manifest = JsonSlurper().parse(dist.resolve("dist.json")) as Map<*, *>
+            val published = listOf("core", "tsnet").map { dist.resolve((manifest[it] as Map<*, *>)["file"] as String) }
+            built += abi to (published + target.resolve("$triple/release/libcore_jni.so"))
+        }
+
+        val out = outputDirectory.get().asFile
+        fileSystemOperations.delete { delete(out) }
+        built.forEach { (abi, files) ->
+            files.forEach { file -> file.copyTo(out.resolve("$abi/${file.name}"), overwrite = true) }
+        }
+    }
+}
+
+val concordCargoBuild =
+    tasks.register<ConcordCargoBuild>("buildConcordAndroidCore") {
+        onlyIf { qndxxConcordCoreEnabled }
+        outputs.upToDateWhen { false }
+        workspace.set(rootProject.layout.projectDirectory.dir("../concord"))
+        glue.set(layout.projectDirectory.dir("concord-jni"))
+        checkoutDirectory.set(rootProject.layout.projectDirectory.dir(".."))
+        cargoExecutable.set(cargoExecutablePath)
+        goExecutable.set(goExecutablePath)
+        abis.set(concordCargoAbis.map { listOf(it.triple, it.abi, it.clangPrefix) })
+        androidApi.set(libs.versions.minSdk.get().toInt())
+        ndkDirectory.set(androidComponents.sdkComponents.ndkDirectory)
+        productName.set("QNDXX")
+        outputDirectory.set(layout.buildDirectory.dir("concord/jniLibs"))
+    }
+
+if (qndxxConcordCoreEnabled) {
+    androidComponents {
+        onVariants { variant ->
+            variant.sources.jniLibs?.addGeneratedSourceDirectory(
+                concordCargoBuild,
+                ConcordCargoBuild::outputDirectory,
+            )
+        }
+    }
 }
