@@ -419,7 +419,8 @@ abstract class ConcordCargoBuild : DefaultTask() {
         val out = outputDirectory.get().asFile
         fileSystemOperations.delete { delete(out) }
         built.forEach { (abi, files) ->
-            files.forEach { file -> file.copyTo(out.resolve("$abi/${file.name}"), overwrite = true) }
+            val abiDirectory = out.resolve(abi).apply { mkdirs() }
+            files.forEach { file -> file.copyTo(abiDirectory.resolve(file.name), overwrite = true) }
         }
     }
 }
