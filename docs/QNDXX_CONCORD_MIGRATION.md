@@ -24,11 +24,19 @@ The `concord` git submodule is pinned to upstream `concord-net/concord` commit
 ## Current status
 
 - [x] Concord submodule registered and pinned.
-- [ ] Native bridge integrated.
-- [ ] Dart core adapter integrated.
-- [ ] Android JNI/TUN integration complete.
-- [ ] Desktop daemon and Helper integration complete.
-- [ ] Compatibility and platform test matrix passed.
+- [x] Isolated Dart FFI frame channel and JSON-RPC handshake/request client staged.
+- [x] Dart FFI transport fake-library test added.
+- [x] Desktop HMAC IPC handshake staged with protocol-vector and peer tests.
+- [x] Android JNI crate, JNI callbacks, Kotlin native loader, and NativeCore facade staged.
+- [x] Android Cargo/NDK build task added as an opt-in migration-branch build alongside the legacy Mihomo AAR.
+- [x] Android service-side Concord JSON-RPC client and parallel ConcordCore TUN facade staged.
+- [ ] Android Cargo/NDK CI build passed.
+- [ ] QNDXX Android VPN service switched behind a tested runtime gate; adopt-fd ownership and rollback verified.
+- [ ] Desktop authenticated transport, Concord daemon lifecycle, and Helper protocol integrated.
+- [ ] Typed Dart Core API/provider and QNDXX state/config mapping integrated.
+- [ ] XBoard, subscription, node/protocol, config, and platform compatibility matrix passed.
 - [ ] Production rollout approved.
+
+**Important:** the existing Mihomo backend and QNDXX VpnService remain the active runtime. The new JNI/Concord code is parallel and not yet called by production service paths. The current Actions run is queued; no build or runtime test is being reported as passed.
 
 A successful CI build alone does not mark a migration stage complete. Each unchecked stage requires source review and relevant runtime tests.
