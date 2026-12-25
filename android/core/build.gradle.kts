@@ -377,7 +377,7 @@ abstract class ConcordCargoBuild : DefaultTask() {
                 """
                 set(ANDROID_ABI "$abi")
                 set(ANDROID_PLATFORM "android-$api")
-                include("${ndk.resolve("build/cmake/android.toolchain.cmake").path.replace('\\\\', '/')}")
+                include("${ndk.resolve("build/cmake/android.toolchain.cmake").path.replace('\\', '/')}")
                 """.trimIndent(),
             )
             val ndkEnvironment: ExecSpec.() -> Unit = {
