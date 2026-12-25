@@ -274,6 +274,7 @@ androidComponents {
 }
 
 dependencies {
+    implementation(libs.gson)
     implementation(files(bindCore.flatMap { it.classesJar }))
 }
 
