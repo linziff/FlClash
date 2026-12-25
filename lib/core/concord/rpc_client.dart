@@ -100,15 +100,19 @@ final class ConcordRpcClient {
 
   void _notify(String method, Object? params) {
     if (_closed || _channel.generation == null) return;
-    _channel.send(
-      utf8.encode(
-        jsonEncode({
-          'jsonrpc': '2.0',
-          'method': method,
-          if (params != null) 'params': params,
-        }),
-      ),
-    );
+    try {
+      _channel.send(
+        utf8.encode(
+          jsonEncode({
+            'jsonrpc': '2.0',
+            'method': method,
+            if (params != null) 'params': params,
+          }),
+        ),
+      );
+    } catch (_) {
+      // A disconnect can race the timeout callback; the session is already gone.
+    }
   }
 
   void _onFrame(Uint8List frame) {
