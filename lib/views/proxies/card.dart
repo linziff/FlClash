@@ -338,6 +338,9 @@ class _DelayTextState extends ConsumerState<_DelayText> {
   @override
   Widget build(BuildContext context) {
     final measure = globalState.measure;
+    // Match the upstream delay-test affordance: a footnote-sized hit target
+    // keeps the bolt, queued clock and running indicator comfortably tappable.
+    final slot = measure.textHeight(AppTextStyle.footnote);
     final delay = ref.watch(
       delayProvider(proxyName: widget.proxy.name, testUrl: widget.testUrl),
     );
@@ -367,20 +370,20 @@ class _DelayTextState extends ConsumerState<_DelayText> {
       child: Focus(
         focusNode: _focusNode,
         child: SizedBox(
-          height: measure.textHeight(AppTextStyle.caption2),
+          height: slot,
           child: FadeBox(
             alignment: widget.alignment,
             child: phase != null || delay == null
                 ? SizedBox(
-                    height: measure.textHeight(AppTextStyle.caption2),
-                    width: measure.textHeight(AppTextStyle.caption2),
+                    height: slot,
+                    width: slot,
                     child: _withFocusRing(context, switch (phase) {
                       DelayTestPhase.running => ActivityIndicator(
-                        size: measure.textHeight(AppTextStyle.caption2),
+                        size: slot,
                       ),
                       DelayTestPhase.queued => GlyphIcon(
                         AppGlyphs.clock,
-                        size: measure.textHeight(AppTextStyle.caption2),
+                        size: slot,
                         color: context.colorScheme.onSurfaceVariant.opacity38,
                       ),
                       null => HoverTooltip(
@@ -390,7 +393,7 @@ class _DelayTextState extends ConsumerState<_DelayText> {
                           onTap: _handleTestCurrentDelay,
                           child: GlyphIcon(
                             AppGlyphs.bolt,
-                            size: measure.textHeight(AppTextStyle.caption2),
+                            size: slot,
                           ),
                         ),
                       ),
